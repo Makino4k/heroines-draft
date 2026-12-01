@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HEROINES IDOL DRAFT</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;color:#211d28;background:#f7f5fa}
+*{box-sizing:border-box}body{margin:0}main{max-width:760px;margin:auto;padding:22px 16px 48px}
+header{text-align:center;padding:20px 0 24px}h1{font-size:25px;letter-spacing:.04em;margin:0 0 7px}header p{color:#766f80;margin:0;font-size:13px}
+.card{background:white;border:1px solid #e8e2ed;border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 4px 16px #3020400a}
+h2{font-size:18px;margin:0 0 14px}h3{font-size:15px;margin:0 0 8px}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}
+input,select,button{font:inherit}input,select{width:100%;border:1px solid #d9d2e0;border-radius:11px;padding:12px;background:#fff}
+button{border:0;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer}
+.primary{background:#6d42a5;color:white;width:100%;margin-top:12px}.secondary{background:#eee8f5;color:#4c3266}.danger{background:#fff0f0;color:#a33}
+.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.muted{color:#777080;font-size:13px}.hidden{display:none!important}
+.notice{padding:11px 13px;border-radius:11px;background:#f2edf8;color:#563c70;font-size:13px;margin:10px 0}
+.error{background:#fff0f0;color:#9c3333}.success{background:#edf8f0;color:#27623a}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+.player{background:#f8f6fa;border-radius:11px;padding:10px;font-size:13px}
+.player strong{display:block}.pill{display:inline-block;border-radius:99px;background:#eee8f5;padding:3px 8px;font-size:11px;margin-top:5px}
+.idols{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;max-height:52vh;overflow:auto}
+.idol{background:white;border:1px solid #e2dce8;border-radius:12px;text-align:left;padding:11px}
+.idol:disabled{opacity:.35;cursor:not-allowed}.idol small{display:block;color:#81798a;margin-top:4px}
+.status{font-weight:700;font-size:15px}.bigcode{font-size:27px;letter-spacing:.15em;font-weight:800}
+.resultrow{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #eee;padding:10px 0}
+footer{text-align:center;color:#8b8492;font-size:11px;margin-top:24px}
+</style>
+</head>
+<body><main>
+<header><h1>HEROINES IDOL DRAFT</h1><p>みんなで作る、わたしたちだけの最強アイドルチーム</p></header>
+<div id="config" class="card">
+<h2>接続設定</h2>
+<p class="muted">SupabaseのURLと公開用anon keyを入力してください。設定はこの端末のブラウザに保存されます。</p>
+<label>Supabase Project URL</label><input id="supabaseUrl" placeholder="https://xxxx.supabase.co">
+<label>Supabase anon key</label><input id="supabaseKey" placeholder="eyJ...">
+<button class="primary" id="saveConfig">接続して始める</button>
+<div id="configMsg" class="notice">まだ接続設定がありません。</div>
+</div>
+
+<section id="home" class="hidden">
+<div class="card">
+<h2>ゲームを始める</h2>
+<label>あなたのニックネーム</label><input id="nickname" maxlength="18" placeholder="例：しんのすけ">
+<div class="row">
+<div><label>参加人数</label><select id="maxPlayers"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
+<div style="padding-top:26px"><button id="createRoom" class="primary">ルームを作成</button></div>
+</div>
+<div class="notice">ルーム作成後、表示されるコードを友達に共有してね。</div>
+</div>
+<div class="card">
+<h2>ルームに参加</h2>
+<label>ルームコード</label><input id="roomCode" maxlength="6" placeholder="例：A7K2QX" style="text-transform:uppercase">
+<button id="joinRoom" class="primary">参加する</button>
+</div>
+</section>
+
+<section id="room" class="hidden">
+<div class="card">
+<div class="muted">ルームコード</div><div class="bigcode" id="roomCodeDisplay"></div>
+<p class="muted">このコードを友達に送って参加してもらおう。</p>
+<div id="roomStatus" class="notice">参加者を待っています。</div>
+<h3>参加メンバー</h3><div id="players" class="players"></div>
+<div id="hostControls"><button id="startGame" class="primary">ドラフト開始</button></div>
+</div>
+<div id="game" class="hidden">
+<div class="card">
+<div class="row"><div><div class="muted">ROUND</div><div class="status" id="roundNo">1</div></div><div><div class="muted">あなたの獲得人数</div><div class="status" id="myCount">0 / 9</div></div></div>
+<div id="gameMessage" class="notice">指名するメンバーを選んでね。</div>
+<div id="pickArea"><label>グループで絞り込む</label><select id="groupFilter"><option value="">すべてのグループ</option></select>
+<label>メンバーを検索</label><input id="idolSearch" placeholder="名前で検索">
+<div id="idolList" class="idols"></div></div>
+<button id="stopGame" class="secondary hidden">ここで終了する</button>
+</div>
+<div class="card"><h2>現在の獲得メンバー</h2><div id="myTeam" class="muted">まだ獲得メンバーはいません。</div></div>
+</div>
+<div id="results" class="card hidden"><h2>ドラフト結果</h2><div id="resultList"></div><button id="backHome" class="secondary" style="width:100%;margin-top:14px">トップへ戻る</button></div>
+</section>
+<footer>HEROINES IDOL DRAFT · Online prototype</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+let sb=null, session=null, roomState=null, idols=[], poller=null;
+const $=id=>document.getElementById(id);
+const show=(id,on=true)=>$(id).classList.toggle('hidden',!on);
+const msg=(id,t,err=false)=>{$(id).textContent=t;$(id).className='notice'+(err?' error':'');};
+const localKey='heroines_draft_session_v1';
+localStorage.setItem('hd_url','https://lczrxnfwcnirrqxdzjc.supabase.co');
+localStorage.setItem('hd_key','sb_publishable_0BtLmPkZ5dwk6jySSGIgug_-FzwdUJp');
+function getSession(){try{return JSON.parse(localStorage.getItem(localKey)||'null')}catch{return null}}
+function setSession(s){session=s;localStorage.setItem(localKey,JSON.stringify(s))}
+async function rpc(name,args){const {data,error}=await sb.rpc(name,args);if(error)throw error;return data}
+function fail(e){alert(e.message||String(e))}
+function setConfigMessage(t,err=false){msg('configMsg',t,err)}
+async function connect(){
+ const url=localStorage.getItem('hd_url'), key=localStorage.getItem('hd_key');
+ if(!url||!key)return;
+ sb=window.supabase.createClient(url,key);
+ show('config',false);show('home');
+ const old=getSession();
+ if(old){session=old;try{await refreshRoom()}catch{localStorage.removeItem(localKey);session=null}}
+}
+$('saveConfig').onclick=async()=>{
+ const url=$('supabaseUrl').value.trim(),key=$('supabaseKey').value.trim();
+ if(!url||!key)return setConfigMessage('URLとanon keyを入力してください。',true);
+ localStorage.setItem('hd_url',url);localStorage.setItem('hd_key',key);
+ try{await connect()}catch(e){setConfigMessage(e.message,true)}
+};
+$('createRoom').onclick=async()=>{
+ try{
+ if(!$('nickname').value.trim())throw Error('ニックネームを入力してね。');
+ const data=await rpc('create_draft_room',{p_nickname:$('nickname').value.trim(),p_max_players:Number($('maxPlayers').value)});
+ setSession(data);await refreshRoom();
+ }catch(e){fail(e)}
+};
+$('joinRoom').onclick=async()=>{
+ try{
+ if(!$('nickname').value.trim())throw Error('ニックネームを入力してね。');
+ const data=await rpc('join_draft_room',{p_code:$('roomCode').value.trim().toUpperCase(),p_nickname:$('nickname').value.trim()});
+ setSession(data);await refreshRoom();
+ }catch(e){fail(e)}
+};
+async function refreshRoom(){
+ if(!session)return;
+ const data=await rpc('get_draft_room',{p_code:session.code,p_token:session.token});
+ roomState=data;renderRoom();
+}
+function renderRoom(){
+ const r=roomState;show('home',false);show('room');
+ $('roomCodeDisplay').textContent=r.code;
+ $('players').innerHTML=(r.players||[]).map(p=>`<div class="player"><strong>${esc(p.nickname)}</strong><span class="pill">${p.is_done?'終了':p.team.length+'/9人'}</span></div>`).join('');
+ const isHost=session.player_id===r.host_player_id;
+ show('hostControls',isHost&&r.status==='waiting');
+ $('startGame').disabled=(r.players||[]).length<2;
+ msg('roomStatus',r.status==='waiting'?`参加者 ${r.players.length} / ${r.max_players} 人 · ${isHost?'人数がそろったら開始してね':'主催者が開始するのを待っています'}`:r.status==='finished'?'ドラフト終了！':'ドラフト進行中');
+ show('game',r.status==='playing');
+ show('results',r.status==='finished');
+ if(r.status==='playing')renderGame();
+ if(r.status==='finished')renderResults();
+}
+$('startGame').onclick=async()=>{try{await rpc('start_draft_game',{p_code:session.code,p_token:session.token});await refreshRoom()}catch(e){fail(e)}};
+async function loadIdols(){
+ const {data,error}=await sb.from('draft_idols').select('id,name,group_name').eq('active',true).order('group_name').order('name');
+ if(error)throw error;idols=data||[];
+ const groups=[...new Set(idols.map(x=>x.group_name))];
+ $('groupFilter').innerHTML='<option value="">すべてのグループ</option>'+groups.map(g=>`<option>${esc(g)}</option>`).join('');
+}
+function renderGame(){
+ const r=roomState, me=r.players.find(p=>p.id===session.player_id);
+ if(!me)return;
+ $('roundNo').textContent=r.round_no;$('myCount').textContent=me.team.length+' / 9';
+ $('myTeam').textContent=me.team.length?me.team.map(x=>x.name+'（'+x.group_name+'）').join('、'):'まだ獲得メンバーはいません。';
+ const submitted=(r.submitted_player_ids||[]).includes(me.id);
+ const active=!me.is_done&&me.team.length<9;
+ if(!active){msg('gameMessage','あなたのドラフトは終了しています。ほかの参加者を待っています。');show('pickArea',false);show('stopGame',false);return}
+ show('pickArea',!submitted);show('stopGame',me.team.length>=2&&!submitted);
+ msg('gameMessage',submitted?'指名を受け付けたよ！ほかの参加者の指名を待っています。':'指名するメンバーを選んでね。');
+ renderIdols(me);
+}
+function renderIdols(me){
+ const q=$('idolSearch').value.trim().toLowerCase(),g=$('groupFilter').value;
+ const taken=new Set(roomState.players.flatMap(p=>p.team.map(x=>x.id)));
+ const list=idols.filter(i=>(!g||i.group_name===g)&&(!q||i.name.toLowerCase().includes(q)||i.group_name.toLowerCase().includes(q)));
+ $('idolList').innerHTML=list.map(i=>`<button class="idol" ${taken.has(i.id)?'disabled':''} data-id="${i.id}">${esc(i.name)}<small>${esc(i.group_name)}${taken.has(i.id)?' · 指名済み':''}</small></button>`).join('')||'<p class="muted">該当するメンバーがいません。</p>';
+ $('idolList').querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{if(!confirm(b.textContent+' を指名する？'))return;try{await rpc('submit_draft_pick',{p_code:session.code,p_token:session.token,p_idol_id:b.dataset.id});await refreshRoom()}catch(e){fail(e)}});
+}
+$('idolSearch').oninput=()=>{if(roomState)renderIdols(roomState.players.find(p=>p.id===session.player_id))};
+$('groupFilter').onchange=()=>{if(roomState)renderIdols(roomState.players.find(p=>p.id===session.player_id))};
+$('stopGame').onclick=async()=>{if(!confirm('ドラフトを終了すると、もう参加し直せません。本当に終了する？'))return;try{await rpc('stop_draft_player',{p_code:session.code,p_token:session.token});await refreshRoom()}catch(e){fail(e)}};
+function renderResults(){
+ $('resultList').innerHTML=roomState.players.map(p=>`<div class="resultrow"><div><strong>${esc(p.nickname)}</strong><div class="muted">${p.team.map(x=>esc(x.name)).join('、')||'獲得なし'}</div></div><strong>${p.team.length}人</strong></div>`).join('');
+}
+$('backHome').onclick=()=>{localStorage.removeItem(localKey);session=null;roomState=null;show('room',false);show('results',false);show('home');};
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function tick(){try{await refreshRoom()}catch(e){console.warn(e)}}
+(async()=>{if(localStorage.getItem('hd_url')&&localStorage.getItem('hd_key')){ $('supabaseUrl').value=localStorage.getItem('hd_url');$('supabaseKey').value=localStorage.getItem('hd_key');await connect().catch(e=>setConfigMessage(e.message,true));if(sb){await loadIdols();poller=setInterval(tick,2500)}}})();
+const oldConnect=$('saveConfig').onclick;
+$('saveConfig').onclick=async()=>{await oldConnect();if(sb){try{await loadIdols();if(poller)clearInterval(poller);poller=setInterval(tick,2500)}catch(e){fail(e)}}};
+</script></body></html>
