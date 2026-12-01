@@ -64,6 +64,8 @@ footer{text-align:center;color:#8b8492;font-size:11px;margin-top:24px}
 <h3>参加メンバー</h3><div id="players" class="players"></div>
 <div id="hostControls"><button id="startGame" class="primary">ドラフト開始</button></div>
 </div>
+<div id="allTeams" class="card hidden"><h2>全参加者の獲得メンバー</h2><div id="allTeamsList"></div></div>
+<div id="history" class="card hidden"><h2>指名・抽選結果</h2><div id="historyList"></div></div>
 <div id="game" class="hidden">
 <div class="card">
 <div class="row"><div><div class="muted">ROUND</div><div class="status" id="roundNo">1</div></div><div><div class="muted">あなたの獲得人数</div><div class="status" id="myCount">0 / 9</div></div></div>
@@ -126,6 +128,24 @@ async function refreshRoom(){
  const data=await rpc('get_draft_room',{p_code:session.code,p_token:session.token});
  roomState=data;renderRoom();
 }
+function renderOverview(r){
+ const visible=r.status==='playing'||r.status==='finished';
+ show('allTeams',visible);show('history',visible);
+ $('allTeamsList').innerHTML=(r.players||[]).map(p=>`<div class="player" style="margin-bottom:8px"><strong>${esc(p.nickname)} · ${p.team.length}/9人</strong>${p.team.map((x,i)=>`<div>${i+1}. ${esc(x.name)} <small>(${esc(x.group_name)})</small></div>`).join('')||'まだ獲得なし'}</div>`).join('');
+ const history=r.round_history||[];
+ const rounds=[...new Set(history.map(x=>x.round_no))].sort((a,b)=>b-a);
+ const historyKey=JSON.stringify(history);
+ if($('historyList').dataset.key===historyKey)return;
+ $('historyList').dataset.key=historyKey;
+ $('historyList').innerHTML=rounds.map(round=>{
+ const picks=history.filter(x=>x.round_no===round);
+ const ids=[...new Set(picks.map(x=>x.idol_id))];
+ return `<details ${round===rounds[0]?'open':''}><summary style="font-weight:bold;padding:10px 0">第${round}巡 指名結果</summary>${ids.map(id=>{
+ const group=picks.filter(x=>x.idol_id===id);
+ return `<div class="notice"><strong>${esc(group[0].idol_name)} · ${group.length>1?group.length+'人競合・抽選':'単独指名'}</strong>${group.map(x=>`<div>${esc(x.nickname)} — ${x.won?'獲得！':'落選'}</div>`).join('')}</div>`;
+ }).join('')}</details>`;
+ }).join('')||'<p class="muted">全員の指名が確定すると結果が表示されます。</p>';
+}
 function renderRoom(){
  const r=roomState;show('home',false);show('room');
  $('roomCodeDisplay').textContent=r.code;
@@ -136,6 +156,7 @@ function renderRoom(){
  msg('roomStatus',r.status==='waiting'?`参加者 ${r.players.length} / ${r.max_players} 人 · ${isHost?'人数がそろったら開始してね':'主催者が開始するのを待っています'}`:r.status==='finished'?'ドラフト終了！':'ドラフト進行中');
  show('game',r.status==='playing');
  show('results',r.status==='finished');
+ renderOverview(r);
  if(r.status==='playing')renderGame();
  if(r.status==='finished')renderResults();
 }
