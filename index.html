@@ -78,13 +78,13 @@ footer{text-align:center;color:#8b8492;font-size:11px;margin-top:24px}
 </div>
 <div class="card"><h2>現在の獲得メンバー</h2><div id="myTeam" class="muted">まだ獲得メンバーはいません。</div></div>
 </div>
-<div id="results" class="card hidden"><h2>ドラフト結果</h2><div id="resultList"></div><button id="backHome" class="secondary" style="width:100%;margin-top:14px">トップへ戻る</button></div>
+<div id="results" class="card hidden"><h2>ドラフト結果</h2><div id="nameEditor"><label for="teamName">あなたのグループ名（30文字まで）</label><input id="teamName" maxlength="30" placeholder="オリジナルグループ名"><button id="saveTeamName" class="primary">グループ名を保存</button><p id="teamNameStatus" class="muted" aria-live="polite"></p></div><div id="resultList"></div><button id="backHome" class="secondary" style="width:100%;margin-top:14px">トップへ戻る</button></div>
 </section>
 <footer>HEROINES IDOL DRAFT · Online prototype</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-let sb=null, session=null, roomState=null, idols=[], poller=null;
+let sb=null, session=null, roomState=null, idols=[], poller=null, teamNames={}, nameRoom=null, nameDirty=false, nameSaving=false, refreshSeq=0;
 const $=id=>document.getElementById(id);
 const show=(id,on=true)=>$(id).classList.toggle('hidden',!on);
 const msg=(id,t,err=false)=>{$(id).textContent=t;$(id).className='notice'+(err?' error':'');};
@@ -126,10 +126,15 @@ $('joinRoom').onclick=async()=>{
 };
 async function refreshRoom(){
  if(!session)return;
- const current=session;
+ const current=session, seq=++refreshSeq;
  const data=await rpc('get_draft_room',{p_code:current.code,p_token:current.token});
- if(session!==current)return;
- roomState=data;renderRoom();
+ let names={};
+ if(data.status==='finished'){
+  const rows=await rpc('get_draft_team_names',{p_code:current.code,p_token:current.token});
+  names=Object.fromEntries((rows||[]).map(x=>[x.player_id,x.group_name]));
+ }
+ if(session!==current||seq!==refreshSeq)return;
+ teamNames=names;roomState=data;renderRoom();
 }
 function portrait(x,small=false){
  const raw=(idols.find(i=>i.id===x?.id)?.image_url||x?.image_url||'').trim();
@@ -207,14 +212,27 @@ function renderIdols(me){
 $('idolSearch').oninput=()=>{if(roomState)renderIdols(roomState.players.find(p=>p.id===session.player_id))};
 $('groupFilter').onchange=()=>{if(roomState)renderIdols(roomState.players.find(p=>p.id===session.player_id))};
 $('stopGame').onclick=async()=>{if(!confirm('ドラフトを終了すると、もう参加し直せません。本当に終了する？'))return;try{await rpc('stop_draft_player',{p_code:session.code,p_token:session.token});await refreshRoom()}catch(e){fail(e)}};
+$('teamName').oninput=()=>{nameDirty=true;};
+$('saveTeamName').onclick=async()=>{
+ if(nameSaving||!session)return;
+ const current=session, value=$('teamName').value.trim();
+ if(!value){$('teamNameStatus').textContent='グループ名を入力してね。';return;}
+ nameSaving=true;$('saveTeamName').disabled=true;$('teamName').disabled=true;
+ try{await rpc('set_draft_team_name',{p_code:current.code,p_token:current.token,p_group_name:value});
+ if(session===current){nameDirty=false;teamNames[current.player_id]=value;renderResults();$('teamNameStatus').textContent='保存しました！';await refreshRoom();}
+ }catch(e){if(session===current)$('teamNameStatus').textContent=e.message||String(e);}
+ finally{nameSaving=false;$('saveTeamName').disabled=false;$('teamName').disabled=false;}
+};
 function renderResults(){
- $('resultList').innerHTML=roomState.players.map(p=>`<div class="resultrow"><div><strong>${esc(p.nickname)}</strong><div class="muted">${p.team.map(memberLine).join('')||'獲得なし'}</div></div><strong>${p.team.length}人</strong></div>`).join('');
+ if(nameRoom!==session.code){nameRoom=session.code;nameDirty=false;$('teamNameStatus').textContent='';}
+ if(!nameDirty&&!nameSaving)$('teamName').value=teamNames[session.player_id]||'';
+ $('resultList').innerHTML=roomState.players.map(p=>`<div class="resultrow"><div><strong>${esc(teamNames[p.id]||"グループ名未設定")}</strong><div class="muted">${esc(p.nickname)}</div><div class="muted">${p.team.map(memberLine).join('')||'獲得なし'}</div></div><strong>${p.team.length}人</strong></div>`).join('');
 }
 function returnHome(){
  const playing=roomState?.status==='playing';
  const warning=playing?'ホームに戻るとこの端末の参加情報が消えます。元の参加者として復帰できず、他の参加者が指名待ちになる場合があります。戻りますか？':'ホームに戻りますか？ この端末の参加情報が消えます。ルーム自体は削除されません。';
  if(!confirm(warning))return;
- localStorage.removeItem(localKey);session=null;roomState=null;
+ localStorage.removeItem(localKey);session=null;roomState=null;nameRoom=null;nameDirty=false;teamNames={};$('teamName').value='';
  for(const id of ['room','results','game','allTeams','history','battleArea'])show(id,false);
  for(const id of ['roomCode','idolSearch','groupFilter'])$(id).value='';
  for(const id of ['players','allTeamsList','historyList','battleArea','idolList','myTeam','resultList'])$(id).innerHTML='';
