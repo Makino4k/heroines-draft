@@ -44,7 +44,7 @@ footer{text-align:center;color:#8b8492;font-size:11px;margin-top:24px}
 <h2>ゲームを始める</h2>
 <label>あなたのニックネーム</label><input id="nickname" maxlength="18" placeholder="例：しんのすけ">
 <div class="row">
-<div><label>参加人数</label><select id="maxPlayers"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
+<div><label>参加人数</label><select id="maxPlayers"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
 <div style="padding-top:26px"><button id="createRoom" class="primary">ルームを作成</button></div>
 </div>
 <div class="notice">ルーム作成後、表示されるコードを友達に共有してね。</div>
@@ -163,7 +163,7 @@ function renderRoom(){
  $('players').innerHTML=(r.players||[]).map(p=>`<div class="player"><strong>${esc(p.nickname)}</strong><span class="pill">${p.is_done?'終了':p.team.length+'/9人'}</span></div>`).join('');
  const isHost=session.player_id===r.host_player_id;
  show('hostControls',isHost&&r.status==='waiting');
- $('startGame').disabled=(r.players||[]).length<2;
+ $('startGame').disabled=(r.players||[]).length<1;
  msg('roomStatus',r.status==='waiting'?`参加者 ${r.players.length} / ${r.max_players} 人 · ${isHost?'人数がそろったら開始してね':'主催者が開始するのを待っています'}`:r.status==='finished'?'ドラフト終了！':'ドラフト進行中');
  show('game',r.status==='playing');
  show('results',r.status==='finished');
