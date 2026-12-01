@@ -78,7 +78,7 @@ footer{text-align:center;color:#8b8492;font-size:11px;margin-top:24px}
 </div>
 <div class="card"><h2>現在の獲得メンバー</h2><div id="myTeam" class="muted">まだ獲得メンバーはいません。</div></div>
 </div>
-<div id="results" class="card hidden"><h2>ドラフト結果</h2><div id="nameEditor"><label for="teamName">あなたのグループ名（30文字まで）</label><input id="teamName" maxlength="30" placeholder="オリジナルグループ名"><button id="saveTeamName" class="primary">グループ名を保存</button><p id="teamNameStatus" class="muted" aria-live="polite"></p></div><div id="resultList"></div><button id="shareX" class="primary" style="width:100%;margin-top:14px;background:#111;color:white">𝕏 で結果をシェア</button><button id="saveShareImage" class="secondary" style="width:100%;margin-top:8px">結果画像を保存</button><div id="sharePreview" style="margin-top:8px"></div><button id="copyShare" class="secondary" style="width:100%;margin-top:8px">投稿文をコピー</button><p id="shareStatus" class="muted" aria-live="polite"></p><button id="backHome" class="secondary" style="width:100%;margin-top:14px">トップへ戻る</button></div>
+<div id="results" class="card hidden"><h2>ドラフト結果</h2><div id="nameEditor"><label for="teamName">あなたのグループ名（任意・30文字まで）</label><input id="teamName" maxlength="30" placeholder="未入力でも画像保存・シェアできます"><button id="saveTeamName" class="primary">グループ名を保存</button><p id="teamNameStatus" class="muted" aria-live="polite"></p></div><div id="resultList"></div><button id="shareX" class="primary" style="width:100%;margin-top:14px;background:#111;color:white">𝕏 で結果をシェア</button><button id="saveShareImage" class="secondary" style="width:100%;margin-top:8px">結果画像を保存</button><div id="sharePreview" style="margin-top:8px"></div><button id="copyShare" class="secondary" style="width:100%;margin-top:8px">投稿文をコピー</button><p id="shareStatus" class="muted" aria-live="polite"></p><button id="backHome" class="secondary" style="width:100%;margin-top:14px">トップへ戻る</button></div>
 </section>
 <footer>HEROINES IDOL DRAFT · Online prototype</footer>
 </main>
@@ -226,12 +226,12 @@ $('saveTeamName').onclick=async()=>{
 function shareText(){
  if(!session||roomState?.status!=='finished')throw Error('ドラフト終了後にシェアできます。');
  const p=roomState.players.find(p=>p.id===session.player_id);
- const name=teamNames[session.player_id];
- if(!p||!name)throw Error('先にグループ名を保存してね。');
- return ['HEROINES IDOL DRAFT','💎 グループ名：'+name,'','【獲得メンバー】',...p.team.map(m=>'・'+m.name),'','#ヒロインズドラフト','https://heroines-draft.vercel.app'].join('\n');
+ const name=teamNames[session.player_id]?.trim();
+ if(!p)throw Error('参加者情報が見つかりません。');
+ return ['HEROINES IDOL DRAFT',...(name?['💎 グループ名：'+name]:[]),'','【獲得メンバー】',...p.team.map(m=>'・'+m.name),'','#ヒロインズドラフト','https://heroines-draft.vercel.app'].join('\n');
 }
 let shareCache=null;
-function shareSnapshot(){const text=shareText();const p=roomState.players.find(p=>p.id===session.player_id);return {text,name:teamNames[session.player_id],members:p.team.map(m=>({...m,url:idols.find(i=>i.id===m.id)?.image_url||m.image_url||''}))};}
+function shareSnapshot(){const text=shareText();const p=roomState.players.find(p=>p.id===session.player_id);return {text,name:teamNames[session.player_id]?.trim()||'ドラフト結果',members:p.team.map(m=>({...m,url:idols.find(i=>i.id===m.id)?.image_url||m.image_url||''}))};}
 function loadSharePhoto(url){return new Promise(resolve=>{if(!/^https:\/\//i.test(url))return resolve(null);const im=new Image();im.crossOrigin='anonymous';const timer=setTimeout(()=>resolve(null),7000);im.onload=()=>{clearTimeout(timer);resolve(im)};im.onerror=()=>{clearTimeout(timer);resolve(null)};im.src=url;});}
 async function makeShareImage(snap){
  const members=snap.members, cols=members.length<=2?2:3, rows=Math.max(1,Math.ceil(members.length/cols));
