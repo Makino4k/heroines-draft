@@ -86,7 +86,7 @@ const $=id=>document.getElementById(id);
 const show=(id,on=true)=>$(id).classList.toggle('hidden',!on);
 const msg=(id,t,err=false)=>{$(id).textContent=t;$(id).className='notice'+(err?' error':'');};
 const localKey='heroines_draft_session_v1';
-localStorage.setItem('hd_url','https://lczrxnfwcnirrqxdzjc.supabase.co');
+localStorage.setItem('hd_url','https://lczrxnfwcnirrqxqdzjc.supabase.co');
 localStorage.setItem('hd_key','sb_publishable_0BtLmPkZ5dwk6jySSGIgug_-FzwdUJp');
 function getSession(){try{return JSON.parse(localStorage.getItem(localKey)||'null')}catch{return null}}
 function setSession(s){session=s;localStorage.setItem(localKey,JSON.stringify(s))}
