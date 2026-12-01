@@ -57,6 +57,7 @@ footer{text-align:center;color:#8b8492;font-size:11px;margin-top:24px}
 </section>
 
 <section id="room" class="hidden">
+<button id="leaveHome" class="secondary" style="width:100%">← ホームに戻る</button>
 <div class="card">
 <div class="muted">ルームコード</div><div class="bigcode" id="roomCodeDisplay"></div>
 <p class="muted">このコードを友達に送って参加してもらおう。</p>
@@ -125,7 +126,9 @@ $('joinRoom').onclick=async()=>{
 };
 async function refreshRoom(){
  if(!session)return;
- const data=await rpc('get_draft_room',{p_code:session.code,p_token:session.token});
+ const current=session;
+ const data=await rpc('get_draft_room',{p_code:current.code,p_token:current.token});
+ if(session!==current)return;
  roomState=data;renderRoom();
 }
 function portrait(x,small=false){
@@ -207,7 +210,19 @@ $('stopGame').onclick=async()=>{if(!confirm('ドラフトを終了すると、�
 function renderResults(){
  $('resultList').innerHTML=roomState.players.map(p=>`<div class="resultrow"><div><strong>${esc(p.nickname)}</strong><div class="muted">${p.team.map(memberLine).join('')||'獲得なし'}</div></div><strong>${p.team.length}人</strong></div>`).join('');
 }
-$('backHome').onclick=()=>{localStorage.removeItem(localKey);session=null;roomState=null;show('room',false);show('results',false);show('home');};
+function returnHome(){
+ const playing=roomState?.status==='playing';
+ const warning=playing?'ホームに戻るとこの端末の参加情報が消えます。元の参加者として復帰できず、他の参加者が指名待ちになる場合があります。戻りますか？':'ホームに戻りますか？ この端末の参加情報が消えます。ルーム自体は削除されません。';
+ if(!confirm(warning))return;
+ localStorage.removeItem(localKey);session=null;roomState=null;
+ for(const id of ['room','results','game','allTeams','history','battleArea'])show(id,false);
+ for(const id of ['roomCode','idolSearch','groupFilter'])$(id).value='';
+ for(const id of ['players','allTeamsList','historyList','battleArea','idolList','myTeam','resultList'])$(id).innerHTML='';
+ delete $('historyList').dataset.key;
+ show('home');window.scrollTo(0,0);
+}
+$('backHome').onclick=returnHome;
+$('leaveHome').onclick=returnHome;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function tick(){try{await refreshRoom()}catch(e){console.warn(e)}}
 (async()=>{if(localStorage.getItem('hd_url')&&localStorage.getItem('hd_key')){ $('supabaseUrl').value=localStorage.getItem('hd_url');$('supabaseKey').value=localStorage.getItem('hd_key');await connect().catch(e=>setConfigMessage(e.message,true));if(sb){await loadIdols();if(roomState)renderRoom();poller=setInterval(tick,2500)}}})();
