@@ -26,7 +26,7 @@ button{border:0;border-radius:12px;padding:12px 16px;font-weight:700;cursor:poin
 .status{font-weight:700;font-size:15px}.bigcode{font-size:27px;letter-spacing:.15em;font-weight:800}
 .resultrow{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #eee;padding:10px 0}
 footer{text-align:center;color:#8b8492;font-size:11px;margin-top:24px}
-</style>
+.portrait{display:block;aspect-ratio:3/4;width:100%;object-fit:cover;border-radius:8px;background:#eee8f5}.portrait.small{width:48px;flex:none}.memberline{display:flex;align-items:center;gap:8px;margin:6px 0}.photo-placeholder{display:grid;place-items:center;color:#82758e;font-size:24px}</style>
 </head>
 <body><main>
 <header><h1>HEROINES IDOL DRAFT</h1><p>みんなで作る、わたしたちだけの最強アイドルチーム</p></header>
@@ -128,10 +128,18 @@ async function refreshRoom(){
  const data=await rpc('get_draft_room',{p_code:session.code,p_token:session.token});
  roomState=data;renderRoom();
 }
+function portrait(x,small=false){
+ const raw=(idols.find(i=>i.id===x?.id)?.image_url||x?.image_url||'').trim();
+ const cls='portrait'+(small?' small':'');
+ const fallback=`<span class="${cls} photo-placeholder" aria-label="写真未登録">♙</span>`;
+ if(!/^https:\//i.test(raw))return fallback;
+ return `<img class="${cls}" src="${esc(raw)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.style.display='grid'"><span class="${cls} photo-placeholder" style="display:none" aria-label="写真なし">♙</span>`;
+}
+function memberLine(x){return `<div class="memberline">${portrait(x,true)}<span>${esc(x.name)}<small> (${esc(x.group_name)})</small></span></div>`;}
 function renderOverview(r){
  const visible=r.status==='playing'||r.status==='finished';
  show('allTeams',visible);show('history',visible);
- $('allTeamsList').innerHTML=(r.players||[]).map(p=>`<div class="player" style="margin-bottom:8px"><strong>${esc(p.nickname)} · ${p.team.length}/9人</strong>${p.team.map((x,i)=>`<div>${i+1}. ${esc(x.name)} <small>(${esc(x.group_name)})</small></div>`).join('')||'まだ獲得なし'}</div>`).join('');
+ $('allTeamsList').innerHTML=(r.players||[]).map(p=>`<div class="player" style="margin-bottom:8px"><strong>${esc(p.nickname)} · ${p.team.length}/9人</strong>${p.team.map((x,i)=>`<div>${memberLine(x)}</div>`).join('')||'まだ獲得なし'}</div>`).join('');
  const history=r.round_history||[];
  const rounds=[...new Set(history.map(x=>x.round_no))].sort((a,b)=>b-a);
  const historyKey=JSON.stringify(history);
@@ -162,21 +170,21 @@ function renderRoom(){
 }
 $('startGame').onclick=async()=>{try{await rpc('start_draft_game',{p_code:session.code,p_token:session.token});await refreshRoom()}catch(e){fail(e)}};
 async function loadIdols(){
- const {data,error}=await sb.from('draft_idols').select('id,name,group_name').eq('active',true).order('group_name').order('name');
+ const {data,error}=await sb.from('draft_idols').select('id,name,group_name,image_url').eq('active',true).order('group_name').order('name');
  if(error)throw error;idols=data||[];
  const groups=[...new Set(idols.map(x=>x.group_name))];
  $('groupFilter').innerHTML='<option value="">すべてのグループ</option>'+groups.map(g=>`<option>${esc(g)}</option>`).join('');
 }
 function renderBattles(r){
  const battles=r.battles||[]; show('battleArea',battles.length>0);
- $('battleArea').innerHTML=battles.map(b=>{const idol=idols.find(i=>i.id===b.idol_id);const mine=b.players.includes(session.player_id), sent=b.submitted.includes(session.player_id);return `<div class="notice"><strong>✊ 指名競合：${esc(idol?.name||r.round_history?.find(x=>x.idol_id===b.idol_id)?.idol_name||'アイドル')}</strong><p>じゃんけん ${b.attempt}回目</p>${Object.entries(b.last||{}).map(([id,hand])=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${({rock:'✊',paper:'✋',scissors:'✌️'})[hand]}</div>`).join('')}${b.players.map(id=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${b.submitted.includes(id)?'選択済み':'選択待ち'}</div>`).join('')}${mine&&!sent?`<div class="row">${[['rock','✊ グー'],['scissors','✌️ チョキ'],['paper','✋ パー']].map(([hand,label])=>`<button class="secondary" data-battle="${b.idol_id}" data-attempt="${b.attempt}" data-hand="${hand}">${label}</button>`).join('')}</div>`: '<p>結果を待っています</p>'}</div>`}).join('');
+ $('battleArea').innerHTML=battles.map(b=>{const idol=idols.find(i=>i.id===b.idol_id);const mine=b.players.includes(session.player_id), sent=b.submitted.includes(session.player_id);return `<div class="notice">${portrait(idol,true)}<strong>✊ 指名競合：${esc(idol?.name||r.round_history?.find(x=>x.idol_id===b.idol_id)?.idol_name||'アイドル')}</strong><p>じゃんけん ${b.attempt}回目</p>${Object.entries(b.last||{}).map(([id,hand])=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${({rock:'✊',paper:'✋',scissors:'✌️'})[hand]}</div>`).join('')}${b.players.map(id=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${b.submitted.includes(id)?'選択済み':'選択待ち'}</div>`).join('')}${mine&&!sent?`<div class="row">${[['rock','✊ グー'],['scissors','✌️ チョキ'],['paper','✋ パー']].map(([hand,label])=>`<button class="secondary" data-battle="${b.idol_id}" data-attempt="${b.attempt}" data-hand="${hand}">${label}</button>`).join('')}</div>`: '<p>結果を待っています</p>'}</div>`}).join('');
  $('battleArea').querySelectorAll('button').forEach(btn=>btn.onclick=async()=>{btn.disabled=true;try{await rpc('submit_draft_hand',{p_code:session.code,p_token:session.token,p_idol_id:btn.dataset.battle,p_attempt:Number(btn.dataset.attempt),p_hand:btn.dataset.hand});await refreshRoom()}catch(e){fail(e);btn.disabled=false}});
 }
 function renderGame(){
  const r=roomState, me=r.players.find(p=>p.id===session.player_id);
  if(!me)return;
  $('roundNo').textContent=r.round_no;$('myCount').textContent=me.team.length+' / 9';
- $('myTeam').textContent=me.team.length?me.team.map(x=>x.name+'（'+x.group_name+'）').join('、'):'まだ獲得メンバーはいません。';
+ $('myTeam').innerHTML=me.team.length?me.team.map(memberLine).join(''):'まだ獲得メンバーはいません。';
  renderBattles(r);
  if((r.battles||[]).length){show('pickArea',false);show('stopGame',false);msg('gameMessage','競合のじゃんけん中！');return;}
  const submitted=(r.submitted_player_ids||[]).includes(me.id);
@@ -190,19 +198,19 @@ function renderIdols(me){
  const q=$('idolSearch').value.trim().toLowerCase(),g=$('groupFilter').value;
  const taken=new Set(roomState.players.flatMap(p=>p.team.map(x=>x.id)));
  const list=idols.filter(i=>(!g||i.group_name===g)&&(!q||i.name.toLowerCase().includes(q)||i.group_name.toLowerCase().includes(q)));
- $('idolList').innerHTML=list.map(i=>`<button class="idol" ${taken.has(i.id)?'disabled':''} data-id="${i.id}">${esc(i.name)}<small>${esc(i.group_name)}${taken.has(i.id)?' · 指名済み':''}</small></button>`).join('')||'<p class="muted">該当するメンバーがいません。</p>';
+ $('idolList').innerHTML=list.map(i=>`<button class="idol" ${taken.has(i.id)?'disabled':''} data-id="${i.id}">${portrait(i)}${esc(i.name)}<small>${esc(i.group_name)}${taken.has(i.id)?' · 指名済み':''}</small></button>`).join('')||'<p class="muted">該当するメンバーがいません。</p>';
  $('idolList').querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{if(!confirm(b.textContent+' を指名する？'))return;try{await rpc('submit_draft_pick',{p_code:session.code,p_token:session.token,p_idol_id:b.dataset.id});await refreshRoom()}catch(e){fail(e)}});
 }
 $('idolSearch').oninput=()=>{if(roomState)renderIdols(roomState.players.find(p=>p.id===session.player_id))};
 $('groupFilter').onchange=()=>{if(roomState)renderIdols(roomState.players.find(p=>p.id===session.player_id))};
 $('stopGame').onclick=async()=>{if(!confirm('ドラフトを終了すると、もう参加し直せません。本当に終了する？'))return;try{await rpc('stop_draft_player',{p_code:session.code,p_token:session.token});await refreshRoom()}catch(e){fail(e)}};
 function renderResults(){
- $('resultList').innerHTML=roomState.players.map(p=>`<div class="resultrow"><div><strong>${esc(p.nickname)}</strong><div class="muted">${p.team.map(x=>esc(x.name)).join('、')||'獲得なし'}</div></div><strong>${p.team.length}人</strong></div>`).join('');
+ $('resultList').innerHTML=roomState.players.map(p=>`<div class="resultrow"><div><strong>${esc(p.nickname)}</strong><div class="muted">${p.team.map(memberLine).join('')||'獲得なし'}</div></div><strong>${p.team.length}人</strong></div>`).join('');
 }
 $('backHome').onclick=()=>{localStorage.removeItem(localKey);session=null;roomState=null;show('room',false);show('results',false);show('home');};
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function tick(){try{await refreshRoom()}catch(e){console.warn(e)}}
-(async()=>{if(localStorage.getItem('hd_url')&&localStorage.getItem('hd_key')){ $('supabaseUrl').value=localStorage.getItem('hd_url');$('supabaseKey').value=localStorage.getItem('hd_key');await connect().catch(e=>setConfigMessage(e.message,true));if(sb){await loadIdols();poller=setInterval(tick,2500)}}})();
+(async()=>{if(localStorage.getItem('hd_url')&&localStorage.getItem('hd_key')){ $('supabaseUrl').value=localStorage.getItem('hd_url');$('supabaseKey').value=localStorage.getItem('hd_key');await connect().catch(e=>setConfigMessage(e.message,true));if(sb){await loadIdols();if(roomState)renderRoom();poller=setInterval(tick,2500)}}})();
 const oldConnect=$('saveConfig').onclick;
 $('saveConfig').onclick=async()=>{await oldConnect();if(sb){try{await loadIdols();if(poller)clearInterval(poller);poller=setInterval(tick,2500)}catch(e){fail(e)}}};
 </script></body></html>
