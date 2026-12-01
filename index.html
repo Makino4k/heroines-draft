@@ -70,7 +70,7 @@ footer{text-align:center;color:#8b8492;font-size:11px;margin-top:24px}
 <div class="card">
 <div class="row"><div><div class="muted">ROUND</div><div class="status" id="roundNo">1</div></div><div><div class="muted">あなたの獲得人数</div><div class="status" id="myCount">0 / 9</div></div></div>
 <div id="gameMessage" class="notice">指名するメンバーを選んでね。</div>
-<div id="pickArea"><label>グループで絞り込む</label><select id="groupFilter"><option value="">すべてのグループ</option></select>
+<div id="battleArea" class="hidden"></div><div id="pickArea"><label>グループで絞り込む</label><select id="groupFilter"><option value="">すべてのグループ</option></select>
 <label>メンバーを検索</label><input id="idolSearch" placeholder="名前で検索">
 <div id="idolList" class="idols"></div></div>
 <button id="stopGame" class="secondary hidden">ここで終了する</button>
@@ -142,7 +142,7 @@ function renderOverview(r){
  const ids=[...new Set(picks.map(x=>x.idol_id))];
  return `<details ${round===rounds[0]?'open':''}><summary style="font-weight:bold;padding:10px 0">第${round}巡 指名結果</summary>${ids.map(id=>{
  const group=picks.filter(x=>x.idol_id===id);
- return `<div class="notice"><strong>${esc(group[0].idol_name)} · ${group.length>1?group.length+'人競合・抽選':'単独指名'}</strong>${group.map(x=>`<div>${esc(x.nickname)} — ${x.won?'獲得！':'落選'}</div>`).join('')}</div>`;
+ return `<div class="notice"><strong>${esc(group[0].idol_name)} · ${group.length>1?group.length+'人競合・じゃんけん':'単独指名'}</strong>${group.map(x=>`<div>${esc(x.nickname)} — ${x.won===null?'未確定':x.won?'獲得！':'落選'}</div>`).join('')}</div>`;
  }).join('')}</details>`;
  }).join('')||'<p class="muted">全員の指名が確定すると結果が表示されます。</p>';
 }
@@ -167,11 +167,18 @@ async function loadIdols(){
  const groups=[...new Set(idols.map(x=>x.group_name))];
  $('groupFilter').innerHTML='<option value="">すべてのグループ</option>'+groups.map(g=>`<option>${esc(g)}</option>`).join('');
 }
+function renderBattles(r){
+ const battles=r.battles||[]; show('battleArea',battles.length>0);
+ $('battleArea').innerHTML=battles.map(b=>{const idol=idols.find(i=>i.id===b.idol_id);const mine=b.players.includes(session.player_id), sent=b.submitted.includes(session.player_id);return `<div class="notice"><strong>✊ 指名競合：${esc(idol?.name||r.round_history?.find(x=>x.idol_id===b.idol_id)?.idol_name||'アイドル')}</strong><p>じゃんけん ${b.attempt}回目</p>${Object.entries(b.last||{}).map(([id,hand])=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${({rock:'✊',paper:'✋',scissors:'✌️'})[hand]}</div>`).join('')}${b.players.map(id=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${b.submitted.includes(id)?'選択済み':'選択待ち'}</div>`).join('')}${mine&&!sent?`<div class="row">${[['rock','✊ グー'],['scissors','✌️ チョキ'],['paper','✋ パー']].map(([hand,label])=>`<button class="secondary" data-battle="${b.idol_id}" data-attempt="${b.attempt}" data-hand="${hand}">${label}</button>`).join('')}</div>`: '<p>結果を待っています</p>'}</div>`}).join('');
+ $('battleArea').querySelectorAll('button').forEach(btn=>btn.onclick=async()=>{btn.disabled=true;try{await rpc('submit_draft_hand',{p_code:session.code,p_token:session.token,p_idol_id:btn.dataset.battle,p_attempt:Number(btn.dataset.attempt),p_hand:btn.dataset.hand});await refreshRoom()}catch(e){fail(e);btn.disabled=false}});
+}
 function renderGame(){
  const r=roomState, me=r.players.find(p=>p.id===session.player_id);
  if(!me)return;
  $('roundNo').textContent=r.round_no;$('myCount').textContent=me.team.length+' / 9';
  $('myTeam').textContent=me.team.length?me.team.map(x=>x.name+'（'+x.group_name+'）').join('、'):'まだ獲得メンバーはいません。';
+ renderBattles(r);
+ if((r.battles||[]).length){show('pickArea',false);show('stopGame',false);msg('gameMessage','競合のじゃんけん中！');return;}
  const submitted=(r.submitted_player_ids||[]).includes(me.id);
  const active=!me.is_done&&me.team.length<9;
  if(!active){msg('gameMessage','あなたのドラフトは終了しています。ほかの参加者を待っています。');show('pickArea',false);show('stopGame',false);return}
