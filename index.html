@@ -78,7 +78,7 @@ footer{text-align:center;color:#8b8492;font-size:11px;margin-top:24px}
 </div>
 <div class="card"><h2>現在の獲得メンバー</h2><div id="myTeam" class="muted">まだ獲得メンバーはいません。</div></div>
 </div>
-<div id="results" class="card hidden"><h2>ドラフト結果</h2><div id="nameEditor"><label for="teamName">あなたのグループ名（30文字まで）</label><input id="teamName" maxlength="30" placeholder="オリジナルグループ名"><button id="saveTeamName" class="primary">グループ名を保存</button><p id="teamNameStatus" class="muted" aria-live="polite"></p></div><div id="resultList"></div><button id="backHome" class="secondary" style="width:100%;margin-top:14px">トップへ戻る</button></div>
+<div id="results" class="card hidden"><h2>ドラフト結果</h2><div id="nameEditor"><label for="teamName">あなたのグループ名（30文字まで）</label><input id="teamName" maxlength="30" placeholder="オリジナルグループ名"><button id="saveTeamName" class="primary">グループ名を保存</button><p id="teamNameStatus" class="muted" aria-live="polite"></p></div><div id="resultList"></div><button id="shareX" class="primary" style="width:100%;margin-top:14px;background:#111;color:white">𝕏 で結果をシェア</button><button id="copyShare" class="secondary" style="width:100%;margin-top:8px">投稿文をコピー</button><p id="shareStatus" class="muted" aria-live="polite"></p><button id="backHome" class="secondary" style="width:100%;margin-top:14px">トップへ戻る</button></div>
 </section>
 <footer>HEROINES IDOL DRAFT · Online prototype</footer>
 </main>
@@ -130,8 +130,8 @@ async function refreshRoom(){
  const data=await rpc('get_draft_room',{p_code:current.code,p_token:current.token});
  let names={};
  if(data.status==='finished'){
-  const rows=await rpc('get_draft_team_names',{p_code:current.code,p_token:current.token});
-  names=Object.fromEntries((rows||[]).map(x=>[x.player_id,x.group_name]));
+  try{const rows=await rpc('get_draft_team_names',{p_code:current.code,p_token:current.token});
+  names=Object.fromEntries((rows||[]).map(x=>[x.player_id,x.group_name]));}catch(e){console.warn(e);names=teamNames; if(session===current)$('teamNameStatus').textContent='名前の取得に失敗しました。SQL設定を確認してください。';}
  }
  if(session!==current||seq!==refreshSeq)return;
  teamNames=names;roomState=data;renderRoom();
@@ -223,8 +223,17 @@ $('saveTeamName').onclick=async()=>{
  }catch(e){if(session===current)$('teamNameStatus').textContent=e.message||String(e);}
  finally{nameSaving=false;$('saveTeamName').disabled=false;$('teamName').disabled=false;}
 };
+function shareText(){
+ if(!session||roomState?.status!=='finished')throw Error('ドラフト終了後にシェアできます。');
+ const p=roomState.players.find(p=>p.id===session.player_id);
+ const name=teamNames[session.player_id];
+ if(!p||!name)throw Error('先にグループ名を保存してね。');
+ return ['HEROINES IDOL DRAFT','💎 グループ名：'+name,'','【獲得メンバー】',...p.team.map(m=>'・'+m.name),'','#HEROINESドラフト','https://heroines-draft.vercel.app'].join('\n');
+}
+$('shareX').onclick=()=>{try{const text=shareText();$('shareStatus').textContent='';window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');}catch(e){$('shareStatus').textContent=e.message;}};
+$('copyShare').onclick=async()=>{try{const text=shareText();await navigator.clipboard.writeText(text);$('shareStatus').textContent='投稿文をコピーしました！';}catch(e){$('shareStatus').textContent=e.message;}};
 function renderResults(){
- if(nameRoom!==session.code){nameRoom=session.code;nameDirty=false;$('teamNameStatus').textContent='';}
+ if(nameRoom!==session.code){nameRoom=session.code;nameDirty=false;$('teamNameStatus').textContent='';$('shareStatus').textContent='';}
  if(!nameDirty&&!nameSaving)$('teamName').value=teamNames[session.player_id]||'';
  $('resultList').innerHTML=roomState.players.map(p=>`<div class="resultrow"><div><strong>${esc(teamNames[p.id]||"グループ名未設定")}</strong><div class="muted">${esc(p.nickname)}</div><div class="muted">${p.team.map(memberLine).join('')||'獲得なし'}</div></div><strong>${p.team.length}人</strong></div>`).join('');
 }
