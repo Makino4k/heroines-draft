@@ -264,10 +264,6 @@ function eligibleIdols(){return idols.filter(i=>roomState?.include_graduates===t
 function updateGroupFilter(){
  const previous=$('groupFilter').value;
  const groups=[...new Set(eligibleIdols().map(x=>x.group_name))];
- if(groups.includes("卒業メンバー")){groups.splice(groups.indexOf("卒業メンバー"),1);groups.push("卒業メンバー");}
- const filter=$('groupFilter');
- const current=Array.from(filter.options).map(o=>o.value);
- if(JSON.stringify(current)===JSON.stringify(['',...groups]))return;
  $('groupFilter').innerHTML='<option value="">すべてのグループ</option>'+groups.map(g=>`<option>${esc(g)}</option>`).join('');
  $('groupFilter').value=groups.includes(previous)?previous:'';
 }
