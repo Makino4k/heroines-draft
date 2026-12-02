@@ -105,7 +105,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div id="game" class="hidden">
 <div class="card">
 <div class="row"><div><div class="muted">ROUND</div><div class="status" id="roundNo">1</div></div><div><div class="muted">あなたの獲得人数</div><div class="status" id="myCount">0 / 9</div></div></div>
-<div id="gameMessage" class="notice">指名するメンバーを選んでね。</div>
+<div id="gameMessage" class="notice">センターに指名するメンバーを選んでね。</div>
 <div id="battleArea" class="hidden"></div><div id="pickArea"><label>グループで絞り込む</label><select id="groupFilter"><option value="">すべてのグループ</option></select>
 <label>メンバーを検索</label><input id="idolSearch" placeholder="名前で検索">
 <div id="idolList" class="idols"></div></div>
@@ -198,7 +198,7 @@ function renderOverview(r){
  $('historyList').innerHTML=rounds.map(round=>{
  const picks=history.filter(x=>x.round_no===round);
  const ids=[...new Set(picks.map(x=>x.idol_id))];
- return `<details ${round===rounds[0]?'open':''}><summary style="font-weight:bold;padding:10px 0">第${round}巡 指名結果</summary>${ids.map(id=>{
+ return `<details ${round===rounds[0]?'open':''}><summary style="font-weight:bold;padding:10px 0">${Number(round)===1?'第1巡 センター指名結果':`第${round}巡 指名結果`}</summary>${ids.map(id=>{
  const group=picks.filter(x=>x.idol_id===id);
  return `<div class="notice"><strong>${esc(group[0].idol_name)} · ${group.length>1?group.length+'人競合・じゃんけん':'単独指名'}</strong>${group.map(x=>`<div>${esc(x.nickname)} — ${x.won===null?'未確定':x.won?'獲得！':'落選'}</div>`).join('')}</div>`;
  }).join('')}</details>`;
@@ -249,7 +249,7 @@ function renderGame(){
  const active=!me.is_done&&me.team.length<9;
  if(!active){msg('gameMessage','あなたのドラフトは終了しています。ほかの参加者を待っています。');show('pickArea',false);show('stopGame',false);return}
  show('pickArea',!submitted);show('stopGame',me.team.length>=2&&!submitted);
- msg('gameMessage',submitted?'指名を受け付けたよ！ほかの参加者の指名を待っています。':'指名するメンバーを選んでね。');
+ msg('gameMessage',submitted?'指名を受け付けたよ！ほかの参加者の指名を待っています。':(Number(r.round_no)===1?'センターに指名するメンバーを選んでね。':'指名するメンバーを選んでね。'));
  renderIdols(me);
 }
 function renderIdols(me){
