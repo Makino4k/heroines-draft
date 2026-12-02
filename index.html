@@ -278,19 +278,19 @@ function shareText(){
  const p=roomState.players.find(p=>p.id===session.player_id);
  const name=teamNames[session.player_id]?.trim();
  if(!p)throw Error('参加者情報が見つかりません。');
- return ['HEROINES IDOL DRAFT',...(name?['💎 グループ名：'+name]:[]),'','【獲得メンバー】',...p.team.map(m=>'・'+m.name),'','#ヒロインズドラフトファンメイド','https://heroines-draft.vercel.app'].join('\n');
+ return ['HEROINES IDOL DRAFT',...(name?['💎 グループ名：'+name]:[]),'','【獲得メンバー】',...p.team.map((m,i)=>'・'+m.name+(i===0?'（センター）':'')),'','#ヒロインズドラフトファンメイド','https://heroines-draft.vercel.app'].join('\n');
 }
 let shareCache=null;
 function shareSnapshot(){const text=shareText();const p=roomState.players.find(p=>p.id===session.player_id);return {text,name:teamNames[session.player_id]?.trim()||'ドラフト結果',members:p.team.map(m=>({...m,url:idols.find(i=>i.id===m.id)?.image_url||m.image_url||''}))};}
 function loadSharePhoto(url){return new Promise(resolve=>{if(!/^https:\/\//i.test(url))return resolve(null);const im=new Image();im.crossOrigin='anonymous';const timer=setTimeout(()=>resolve(null),7000);im.onload=()=>{clearTimeout(timer);resolve(im)};im.onerror=()=>{clearTimeout(timer);resolve(null)};im.src=url;});}
 async function makeShareImage(snap){
  const members=snap.members, cols=members.length<=2?2:3, rows=Math.max(1,Math.ceil(members.length/cols));
- const c=document.createElement('canvas');c.width=1200;c.height=240+rows*380;const g=c.getContext('2d');
+ const c=document.createElement('canvas');c.width=1200;c.height=280+rows*420;const g=c.getContext('2d');
  const bg=g.createLinearGradient(0,0,1200,c.height);bg.addColorStop(0,'#f8efff');bg.addColorStop(1,'#e1d6f5');g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);
  function text(t,x,y,size,max,color='#493461'){g.fillStyle=color;g.font=`bold ${size}px sans-serif`;g.textAlign='center';g.fillText(t,x,y,max);}
  text('HEROINES IDOL DRAFT',600,60,36,1100);text(snap.name,600,135,58,1100);text(members.length+' MEMBERS',600,180,26,1100);
  const photos=await Promise.all(members.map(m=>loadSharePhoto(m.url)));const w=340;
- members.forEach((m,i)=>{const row=Math.floor(i/cols),count=Math.min(cols,members.length-row*cols),x=(1200-count*w)/2+(i%cols)*w,y=205+row*380;g.fillStyle='#fff';g.fillRect(x+10,y,w-20,360);const im=photos[i];g.fillStyle='#ece6f4';g.fillRect(x+30,y+12,280,260);if(im){const scale=Math.max(280/im.width,260/im.height),sw=280/scale,sh=260/scale;g.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,x+30,y+12,280,260);}else{text('写真未登録',x+170,y+150,26,250);}text(m.name,x+170,y+309,30,300);text(m.group_name,x+170,y+341,20,300);});
+ members.forEach((m,i)=>{const row=Math.floor(i/cols),count=Math.min(cols,members.length-row*cols),x=(1200-count*w)/2+(i%cols)*w,y=205+row*420;g.fillStyle='#fff';g.fillRect(x+10,y+36,w-20,360);if(i===0){g.strokeStyle='#D4AF37';g.lineWidth=8;g.strokeRect(x+14,y+40,w-28,352);text('センター',x+170,y+27,27,300,'#8B6508');}const im=photos[i];g.fillStyle='#ece6f4';g.fillRect(x+30,y+48,280,260);if(im){const scale=Math.max(280/im.width,260/im.height),sw=280/scale,sh=260/scale;g.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,x+30,y+48,280,260);}else{text('写真未登録',x+170,y+186,26,250);}text(m.name,x+170,y+345,30,300);text(m.group_name,x+170,y+377,20,300);});
  text('#ヒロインズドラフトファンメイド',600,c.height-12,24,1100);
  const blob=await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('画像生成に失敗しました')),'image/png'));return new File([blob],'heroines-draft.png',{type:'image/png'});
 }
