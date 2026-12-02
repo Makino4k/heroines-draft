@@ -64,7 +64,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <li><strong>好きなアイドルを指名</strong>各ラウンドで加入させたいアイドルを1人選択。参加者全員が同時に指名します。<br><strong>第1巡指名はセンター指名！</strong> グループのセンターにしたいアイドルを指名しよう。</li>
 <li><strong>指名が被ったらじゃんけん</strong>同じアイドルを複数人が指名した場合は、じゃんけんで獲得者を決定！ 負けた人は次の指名で別のアイドルを選ぼう。</li>
 <li><strong>自分だけのグループを結成</strong>獲得済みのアイドルは指名できません。グループは2〜9人。2人以上獲得したら好きなタイミングで指名を終了できます。</li>
-<li><strong>ドラフト終了！</strong>全員の指名が終了したらグループ完成！ 好きなグループ名をつけたり、結果画像を保存したり、Xでシェアしよう。</li></ol><p>#ヒロインズドラフト</p>
+<li><strong>ドラフト終了！</strong>全員の指名が終了したらグループ完成！ 好きなグループ名をつけたり、結果画像を保存したり、Xでシェアしよう。</li></ol><p>#ヒロインズドラフトファンメイド</p>
 </div></details>
 <div class="card">
 <h2>ゲームを始める</h2>
@@ -98,7 +98,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <li><strong>好きなアイドルを指名</strong>各ラウンドで加入させたいアイドルを1人選択。参加者全員が同時に指名します。<br><strong>第1巡指名はセンター指名！</strong> グループのセンターにしたいアイドルを指名しよう。</li>
 <li><strong>指名が被ったらじゃんけん</strong>同じアイドルを複数人が指名した場合は、じゃんけんで獲得者を決定！ 負けた人は次の指名で別のアイドルを選ぼう。</li>
 <li><strong>自分だけのグループを結成</strong>獲得済みのアイドルは指名できません。グループは2〜9人。2人以上獲得したら好きなタイミングで指名を終了できます。</li>
-<li><strong>ドラフト終了！</strong>全員の指名が終了したらグループ完成！ 好きなグループ名をつけたり、結果画像を保存したり、Xでシェアしよう。</li></ol><p>#ヒロインズドラフト</p>
+<li><strong>ドラフト終了！</strong>全員の指名が終了したらグループ完成！ 好きなグループ名をつけたり、結果画像を保存したり、Xでシェアしよう。</li></ol><p>#ヒロインズドラフトファンメイド</p>
 </div></details>
 <div id="allTeams" class="card hidden"><h2>全参加者の獲得メンバー</h2><div id="allTeamsList"></div></div>
 <div id="history" class="card hidden"><h2>指名・抽選結果</h2><div id="historyList"></div></div>
@@ -278,7 +278,7 @@ function shareText(){
  const p=roomState.players.find(p=>p.id===session.player_id);
  const name=teamNames[session.player_id]?.trim();
  if(!p)throw Error('参加者情報が見つかりません。');
- return ['HEROINES IDOL DRAFT',...(name?['💎 グループ名：'+name]:[]),'','【獲得メンバー】',...p.team.map(m=>'・'+m.name),'','#ヒロインズドラフト','https://heroines-draft.vercel.app'].join('\n');
+ return ['HEROINES IDOL DRAFT',...(name?['💎 グループ名：'+name]:[]),'','【獲得メンバー】',...p.team.map(m=>'・'+m.name),'','#ヒロインズドラフトファンメイド','https://heroines-draft.vercel.app'].join('\n');
 }
 let shareCache=null;
 function shareSnapshot(){const text=shareText();const p=roomState.players.find(p=>p.id===session.player_id);return {text,name:teamNames[session.player_id]?.trim()||'ドラフト結果',members:p.team.map(m=>({...m,url:idols.find(i=>i.id===m.id)?.image_url||m.image_url||''}))};}
@@ -291,7 +291,7 @@ async function makeShareImage(snap){
  text('HEROINES IDOL DRAFT',600,60,36,1100);text(snap.name,600,135,58,1100);text(members.length+' MEMBERS',600,180,26,1100);
  const photos=await Promise.all(members.map(m=>loadSharePhoto(m.url)));const w=340;
  members.forEach((m,i)=>{const row=Math.floor(i/cols),count=Math.min(cols,members.length-row*cols),x=(1200-count*w)/2+(i%cols)*w,y=205+row*380;g.fillStyle='#fff';g.fillRect(x+10,y,w-20,360);const im=photos[i];g.fillStyle='#ece6f4';g.fillRect(x+30,y+12,280,260);if(im){const scale=Math.max(280/im.width,260/im.height),sw=280/scale,sh=260/scale;g.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,x+30,y+12,280,260);}else{text('写真未登録',x+170,y+150,26,250);}text(m.name,x+170,y+309,30,300);text(m.group_name,x+170,y+341,20,300);});
- text('#ヒロインズドラフト',600,c.height-12,24,1100);
+ text('#ヒロインズドラフトファンメイド',600,c.height-12,24,1100);
  const blob=await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('画像生成に失敗しました')),'image/png'));return new File([blob],'heroines-draft.png',{type:'image/png'});
 }
 async function prepareShare(){const snap=shareSnapshot(),key=JSON.stringify(snap);if(shareCache?.key===key)return shareCache;const file=await makeShareImage(snap);shareCache={key,file,text:snap.text};return shareCache;}
