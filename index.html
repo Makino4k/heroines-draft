@@ -49,9 +49,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #gameDialog{position:fixed;inset:0;z-index:9999;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px}
 #gameDialog .dialogPanel{background:white;color:#222;border-radius:18px;padding:22px;width:min(100%,400px);box-shadow:0 8px 40px #0005;text-align:center}
 #dialogMessage{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}#dialogCancel{background:#eee;color:#222;width:100%;margin-top:8px}
+#fixedTimer{position:fixed;top:calc(env(safe-area-inset-top, 0px) + 8px);left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:728px;z-index:1000;background:#a51f63;color:white;border:1px solid #ffffff90;border-radius:12px;padding:8px 12px;box-shadow:0 3px 12px #0003;pointer-events:none}
+#fixedTimerLine{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:700}#fixedTimerValue{font-size:23px;font-variant-numeric:tabular-nums;white-space:nowrap}#fixedTimerTrack{height:4px;background:#ffffff40;border-radius:4px;margin-top:4px;overflow:hidden}#fixedTimerFill{height:100%;background:currentColor;border-radius:4px}body.timer-active main{padding-top:92px}
 </style>
 </head>
-<body><main>
+<body><div id="fixedTimer" class="hidden" role="timer" aria-label="残り時間"><div id="fixedTimerLine"><span id="fixedTimerLabel"></span><span id="fixedTimerValue"></span></div><div id="fixedTimerTrack"><div id="fixedTimerFill"></div></div></div><main>
 <header><div class="fanmade-label">非公式ファンメイドゲーム</div><h1>HEROINES IDOL DRAFT</h1><p>みんなで作る、わたしたちだけの最強アイドルチーム</p></header>
 <div id="config" class="card">
 <h2>接続設定</h2>
@@ -288,7 +290,23 @@ function updateGroupFilter(){
  $('groupFilter').value=groups.includes(previous)?previous:'';
 }
 let clockOffset=0;
-function updateTimers(){if(!roomState||roomState.status!=="playing")return;const remaining=d=>Math.max(0,Math.ceil((Date.parse(d)-Date.now()-clockOffset)/1000));const fmt=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");const el=$("pickTimer");el.hidden=!!roomState.battles?.length;const n=remaining(roomState.pick_deadline);el.textContent=Number.isFinite(n)?"指名締切まで "+fmt(n):"締切を確認中";el.style.color=n<=10?"#FFD600":"white";document.querySelectorAll("[data-deadline]").forEach(e=>{const n=remaining(e.dataset.deadline);e.textContent="選択締切まで "+fmt(n);});}
+function updateTimers(){
+ const active=!!session&&roomState?.status==='playing';
+ show('fixedTimer',active);document.body.classList.toggle('timer-active',active);
+ if(!active)return;
+ const remaining=d=>Math.max(0,Math.ceil((Date.parse(d)-Date.now()-clockOffset)/1000));
+ const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+ const battles=roomState.battles||[];const mine=battles.filter(b=>b.players.includes(session.player_id)&&!b.submitted.includes(session.player_id));
+ const deadlines=(mine.length?mine:battles).map(b=>remaining(b.deadline)).filter(Number.isFinite);
+ const n=battles.length?(deadlines.length?Math.min(...deadlines):NaN):remaining(roomState.pick_deadline);
+ const round=$('roundNo').textContent;
+ $('fixedTimerLabel').textContent=round+' · '+(battles.length?'じゃんけん':'指名締切');
+ $('fixedTimerValue').textContent=Number.isFinite(n)?fmt(n):'--:--';
+ $('fixedTimer').style.color=n<=10?'#FFD600':'white';
+ $('fixedTimerFill').style.width=(Number.isFinite(n)?Math.min(100,100*n/(battles.length?10:120)):0)+'%';
+ $('pickTimer').hidden=true;
+ document.querySelectorAll('[data-deadline]').forEach(e=>{const t=remaining(e.dataset.deadline);e.textContent='選択締切まで '+(Number.isFinite(t)?fmt(t):'--:--');});
+}
 setInterval(updateTimers,250);
 function renderBattles(r){
  const battles=r.battles||[]; show('battleArea',battles.length>0);
@@ -365,7 +383,7 @@ async function returnHome(){
  const playing=roomState?.status==='playing';
  const warning=playing?'ホームに戻るとこの端末の参加情報が消えます。元の参加者として復帰できず、他の参加者が指名待ちになる場合があります。戻りますか？':'ホームに戻りますか？ この端末の参加情報が消えます。ルーム自体は削除されません。';
  if(!await gameDialog(warning,'ホームに戻る','戻る'))return;
- shareCache=null;if($('sharePreview').dataset.url)URL.revokeObjectURL($('sharePreview').dataset.url);$('sharePreview').innerHTML='';delete $('sharePreview').dataset.url;localStorage.removeItem(localKey);session=null;roomState=null;nameRoom=null;nameDirty=false;teamNames={};teamSongs={};$('teamName').value='';$('teamSong').value='';
+ shareCache=null;if($('sharePreview').dataset.url)URL.revokeObjectURL($('sharePreview').dataset.url);$('sharePreview').innerHTML='';delete $('sharePreview').dataset.url;localStorage.removeItem(localKey);session=null;roomState=null;updateTimers();nameRoom=null;nameDirty=false;teamNames={};teamSongs={};$('teamName').value='';$('teamSong').value='';
  for(const id of ['room','results','game','allTeams','history','battleArea'])show(id,false);
  for(const id of ['roomCode','idolSearch','groupFilter'])$(id).value='';
  for(const id of ['players','allTeamsList','historyList','battleArea','idolList','myTeam','resultList']){renderedMarkup.delete($(id));$(id).innerHTML='';}
