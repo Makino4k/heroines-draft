@@ -41,6 +41,7 @@ input::placeholder{color:#666;opacity:1}
 .resultrow{border-color:#ffffff80}
 .portrait{background:#a51f63}.photo-placeholder{color:#fff}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #000;outline-offset:2px}
+.code-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.code-row .bigcode{user-select:all;-webkit-user-select:all}.code-row button{flex-shrink:0;font-size:13px;padding:10px 12px}.copy-status{margin:5px 0 0;font-size:12px;min-height:1em}
 </style>
 </head>
 <body><main>
@@ -75,7 +76,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <section id="room" class="hidden">
 <button id="leaveHome" class="secondary" style="width:100%">← ホームに戻る</button>
 <div class="card">
-<div class="muted">ルームコード</div><div class="bigcode" id="roomCodeDisplay"></div>
+<div class="muted">ルームコード</div><div class="code-row"><div class="bigcode" id="roomCodeDisplay"></div><button type="button" class="secondary" id="copyRoomCode">コピー</button></div><div id="copyRoomStatus" class="copy-status" role="status" aria-live="polite"></div>
 <p class="muted">このコードを友達に送って参加してもらおう。</p>
 <div id="roomStatus" class="notice">参加者を待っています。</div>
 <h3>参加メンバー</h3><div id="players" class="players"></div>
@@ -192,6 +193,13 @@ function renderRoom(){
  if(r.status==='playing')renderGame();
  if(r.status==='finished')renderResults();
 }
+$('copyRoomCode').onclick=async()=>{
+ const code=$('roomCodeDisplay').textContent.trim();if(!code)return;
+ let copied=false;
+ try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(code);copied=true;}}catch(e){}
+ if(!copied){const t=document.createElement('textarea');t.value=code;t.readOnly=true;t.style.cssText='position:fixed;left:0;top:0;opacity:0;font-size:16px';document.body.appendChild(t);try{t.focus();t.select();t.setSelectionRange(0,code.length);copied=document.execCommand('copy');}catch(e){}finally{t.remove();}}
+ $('copyRoomStatus').textContent=copied?'コピーしました！':'コピーできませんでした。コードを長押ししてコピーしてね。';
+};
 $('startGame').onclick=async()=>{try{await rpc('start_draft_game',{p_code:session.code,p_token:session.token});await refreshRoom()}catch(e){fail(e)}};
 async function loadIdols(){
  const {data,error}=await sb.from('draft_idols').select('id,name,group_name,image_url').eq('active',true).order('group_name').order('name');
