@@ -65,12 +65,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <li><strong>ルームの作成・参加</strong>ニックネームと参加人数（1〜9人）を設定してルームを作成します。友達にルームコードを共有し、全員が揃ったらドラフトを開始します。1人でも遊べます。</li>
 <li><strong>好きなアイドルを指名</strong>各巡でグループに加入させたいアイドルを1人選択します。指名は参加者全員が同時に行います。</li>
 <li><strong>第1巡はセンター指名</strong>第1巡では、グループのセンターにしたいアイドルを指名します。最初に獲得したアイドルがグループのセンターになります。</li>
-<li><strong>指名が被ったらじゃんけん</strong>同じアイドルを複数人が指名した場合は、じゃんけんで獲得者を決定します。負けた人は、次の巡で別のアイドルを指名します。</li>
+<li><strong>指名が被ったらじゃんけん</strong>同じアイドルを複数人が指名した場合は、じゃんけんで獲得者を決定します。負けた人は、同じ巡で別のアイドルを再指名します。再指名でも競合した場合は、再度じゃんけんを行います。対象者全員の指名が終了すると、次の巡へ進みます。</li>
 <li><strong>自分だけのグループを結成</strong>グループの人数は2〜9人です。2人以上獲得すると、好きなタイミングで指名を終了できます。なお、すでに獲得されたアイドルは指名できません。</li>
 <li><strong>ドラフト終了</strong>全員の指名が終了すると、オリジナルアイドルグループが完成します。好きなグループ名を設定したり、結果画像を保存したり、Xでシェアしたりできます。</li>
 </ol>
 <h3>制限時間について</h3>
-<p><strong>指名の制限時間：120秒</strong></p>
+<p><strong>指名・再指名の制限時間：120秒</strong></p>
 <ul><li>時間切れの時点でアイドルを選択している場合は、自動で指名が確定します。</li><li>アイドルを選択していない場合は、その巡の指名がスキップされます。</li><li>残り時間が10秒になると、タイマーが黄色に変わります。</li></ul>
 <p><strong>じゃんけんの制限時間：10秒</strong></p>
 <ul><li>時間切れの時点で手を選択していない場合は、グー・チョキ・パーのいずれかがランダムで選ばれます。</li><li>あいこの場合は、制限時間を10秒にリセットし、再度じゃんけんを行います。</li></ul>
@@ -109,12 +109,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <li><strong>ルームの作成・参加</strong>ニックネームと参加人数（1〜9人）を設定してルームを作成します。友達にルームコードを共有し、全員が揃ったらドラフトを開始します。1人でも遊べます。</li>
 <li><strong>好きなアイドルを指名</strong>各巡でグループに加入させたいアイドルを1人選択します。指名は参加者全員が同時に行います。</li>
 <li><strong>第1巡はセンター指名</strong>第1巡では、グループのセンターにしたいアイドルを指名します。最初に獲得したアイドルがグループのセンターになります。</li>
-<li><strong>指名が被ったらじゃんけん</strong>同じアイドルを複数人が指名した場合は、じゃんけんで獲得者を決定します。負けた人は、次の巡で別のアイドルを指名します。</li>
+<li><strong>指名が被ったらじゃんけん</strong>同じアイドルを複数人が指名した場合は、じゃんけんで獲得者を決定します。負けた人は、同じ巡で別のアイドルを再指名します。再指名でも競合した場合は、再度じゃんけんを行います。対象者全員の指名が終了すると、次の巡へ進みます。</li>
 <li><strong>自分だけのグループを結成</strong>グループの人数は2〜9人です。2人以上獲得すると、好きなタイミングで指名を終了できます。なお、すでに獲得されたアイドルは指名できません。</li>
 <li><strong>ドラフト終了</strong>全員の指名が終了すると、オリジナルアイドルグループが完成します。好きなグループ名を設定したり、結果画像を保存したり、Xでシェアしたりできます。</li>
 </ol>
 <h3>制限時間について</h3>
-<p><strong>指名の制限時間：120秒</strong></p>
+<p><strong>指名・再指名の制限時間：120秒</strong></p>
 <ul><li>時間切れの時点でアイドルを選択している場合は、自動で指名が確定します。</li><li>アイドルを選択していない場合は、その巡の指名がスキップされます。</li><li>残り時間が10秒になると、タイマーが黄色に変わります。</li></ul>
 <p><strong>じゃんけんの制限時間：10秒</strong></p>
 <ul><li>時間切れの時点で手を選択していない場合は、グー・チョキ・パーのいずれかがランダムで選ばれます。</li><li>あいこの場合は、制限時間を10秒にリセットし、再度じゃんけんを行います。</li></ul>
@@ -265,15 +265,16 @@ function renderBattles(r){
 function renderGame(){
  const r=roomState, me=r.players.find(p=>p.id===session.player_id);
  if(!me)return;
- $('roundNo').textContent=r.round_no;$('myCount').textContent=me.team.length+' / 9';
+ $('roundNo').textContent=`第${r.logical_round??r.round_no}巡${r.retry_no===1?' 再指名':r.retry_no===2?' 再々指名':r.retry_no>2?' 再指名'+r.retry_no+'回目':''}`;$('myCount').textContent=me.team.length+' / 9';
  $('myTeam').innerHTML=me.team.length?me.team.map(memberLine).join(''):'まだ獲得メンバーはいません。';
  renderBattles(r);
  if((r.battles||[]).length){show('pickArea',false);show('stopGame',false);msg('gameMessage','競合のじゃんけん中！');return;}
  const submitted=(r.submitted_player_ids||[]).includes(me.id);
  const active=!me.is_done&&me.team.length<9;
  if(!active){msg('gameMessage','あなたのドラフトは終了しています。ほかの参加者を待っています。');show('pickArea',false);show('stopGame',false);return}
- show('pickArea',!submitted);show('stopGame',me.team.length>=2&&!submitted);
- msg('gameMessage',submitted?'指名を受け付けたよ！ほかの参加者の指名を待っています。':(Number(r.round_no)===1?'センターに指名するメンバーを選んでね。':'指名するメンバーを選んでね。'));
+ if(r.retry_ids&&!r.retry_ids.includes(me.id)){show('pickArea',false);show('stopGame',false);msg('gameMessage','この巡の指名は終了しました。再指名の結果を待っています。');return;}
+ show('pickArea',!submitted);show('stopGame',!r.retry_ids&&me.team.length>=2&&!submitted);
+ msg('gameMessage',submitted?'指名を受け付けたよ！ほかの参加者の指名を待っています。':(Number(r.logical_round??r.round_no)===1?'センターに指名するメンバーを選んでね。':'指名するメンバーを選んでね。'));
  renderIdols(me);
 }
 function renderIdols(me){
