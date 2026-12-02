@@ -45,9 +45,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .howto{margin:0 0 12px}.howto summary{list-style:none;background:#000;color:#fff;border-radius:12px;padding:13px 16px;text-align:center;font-weight:700;cursor:pointer}.howto summary::-webkit-details-marker{display:none}.howto summary::after{content:' ＋'}.howto[open] summary::after{content:' −'}.howto summary:focus-visible{outline:3px solid white;outline-offset:3px}.howto ol{padding-left:1.5em;margin:12px 0;line-height:1.65;font-size:14px}.howto li{margin-bottom:12px}.howto li strong{display:block}.howto p{font-size:14px;line-height:1.6}
 .fanmade-label{display:inline-block;border:1px solid #fff;border-radius:999px;padding:5px 14px;margin:0 0 12px;font-size:12px;font-weight:600;color:#fff;line-height:1.4}
 .memberline.center-member .portrait{outline:3px solid #FFD600;outline-offset:-1px}.center-member-label{display:inline-block;background:#FFD600;color:#302000;font-weight:800;font-size:12px;padding:4px 8px;border-radius:6px;margin-bottom:5px}.center-member-text{min-width:0}
+
+#gameDialog{position:fixed;inset:0;z-index:9999;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px}
+#gameDialog .dialogPanel{background:white;color:#222;border-radius:18px;padding:22px;width:min(100%,400px);box-shadow:0 8px 40px #0005;text-align:center}
+#dialogMessage{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}#dialogCancel{background:#eee;color:#222;width:100%;margin-top:8px}
+#fixedTimer{position:fixed;top:calc(env(safe-area-inset-top, 0px) + 24px);left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:728px;z-index:1000;background:#a51f63;color:white;border:1px solid #ffffff90;border-radius:12px;padding:8px 12px;box-shadow:0 3px 12px #0003;pointer-events:none}
+#fixedTimerLine{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:700}#fixedTimerValue{font-size:23px;font-variant-numeric:tabular-nums;white-space:nowrap}#fixedTimerTrack{height:12px;background:#ffffff40;border-radius:8px;margin-top:6px;overflow:hidden}#fixedTimerFill{height:100%;background:currentColor;border-radius:8px}body.timer-active main{padding-top:120px}
+
+#fixedTimer.battle-alert{background:#a71919;border:2px solid #ffe45c;pointer-events:auto}#fixedTimerJump{margin-top:7px;padding:7px;background:white;color:#a71919;border:0;width:100%;font-weight:700}body.timer-active.battle-active main{padding-top:185px}#battleArea{scroll-margin-top:190px}
 </style>
 </head>
-<body><main>
+<body><div id="fixedTimer" class="hidden" role="timer" aria-label="残り時間"><div id="fixedTimerNotice" class="hidden" style="font-size:19px;font-weight:800;text-align:center;color:#ffe45c"></div><div id="fixedTimerLine"><span id="fixedTimerLabel"></span><span id="fixedTimerValue"></span></div><div id="fixedTimerTrack"><div id="fixedTimerFill"></div></div><button id="fixedTimerJump" class="hidden" type="button">じゃんけん画面へ移動 ↓</button></div><main>
 <header><div class="fanmade-label">非公式ファンメイドゲーム</div><h1>HEROINES IDOL DRAFT</h1><p>みんなで作る、わたしたちだけの最強アイドルチーム</p></header>
 <div id="config" class="card">
 <h2>接続設定</h2>
@@ -149,6 +157,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <p>権利者様からのご指摘があった場合は、速やかに対応いたします。</p>
 </div></footer>
 </main>
+<div id="gameDialog" class="hidden" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><div class="dialogPanel"><h2 id="dialogTitle">確認</h2><p id="dialogMessage"></p><button id="dialogOK" class="primary" type="button">確定</button><button id="dialogCancel" type="button">キャンセル</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 let sb=null, session=null, roomState=null, idols=[], poller=null, teamNames={}, teamSongs={}, nameRoom=null, nameDirty=false, nameSaving=false, refreshSeq=0;
@@ -161,7 +170,16 @@ localStorage.setItem('hd_key','sb_publishable_0BtLmPkZ5dwk6jySSGIgug_-FzwdUJp');
 function getSession(){try{return JSON.parse(localStorage.getItem(localKey)||'null')}catch{return null}}
 function setSession(s){session=s;localStorage.setItem(localKey,JSON.stringify(s))}
 async function rpc(name,args){const {data,error}=await sb.rpc(name,args);if(error)throw error;return data}
-function fail(e){alert(e.message||String(e))}
+let dialogResolve=null;
+function gameDialog(message,title='確認',ok='確定',cancel=true){
+ if(dialogResolve)return Promise.resolve(false);
+ $('dialogTitle').textContent=title;$('dialogMessage').textContent=message;$('dialogOK').textContent=ok;show('dialogCancel',cancel);show('gameDialog');
+ return new Promise(resolve=>{dialogResolve=resolve;});
+}
+function closeGameDialog(value){const resolve=dialogResolve;dialogResolve=null;show('gameDialog',false);if(resolve)resolve(value);}
+$('dialogOK').onclick=()=>closeGameDialog(true);$('dialogCancel').onclick=()=>closeGameDialog(false);
+function fail(e){if(dialogResolve)closeGameDialog(false);void gameDialog(e.message||String(e),'エラー','閉じる',false);}
+let pickBusy=false;
 function setConfigMessage(t,err=false){msg('configMsg',t,err)}
 async function connect(){
  const url=localStorage.getItem('hd_url'), key=localStorage.getItem('hd_key');
@@ -212,10 +230,12 @@ function portrait(x,small=false){
  return `<img class="${cls}" src="${esc(raw)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.style.display='grid'"><span class="${cls} photo-placeholder" style="display:none" aria-label="写真なし">♙</span>`;
 }
 function memberLine(x,i){const center=i===0;return `<div class="memberline${center?' center-member':''}">${portrait(x,true)}<span class="center-member-text">${center?'<span class="center-member-label">★ センター</span><br>':''}${esc(x.name)}<small> (${esc(x.group_name)})</small></span></div>`;}
+const renderedMarkup=new WeakMap();
+function setMarkup(id,html){const el=$(id);if(renderedMarkup.get(el)===html)return false;el.innerHTML=html;renderedMarkup.set(el,html);return true;}
 function renderOverview(r){
  const visible=r.status==='playing'||r.status==='finished';
  show('allTeams',visible);show('history',visible);
- $('allTeamsList').innerHTML=(r.players||[]).map(p=>`<div class="player" style="margin-bottom:8px"><strong>${esc(p.nickname)} · ${p.team.length}/9人</strong>${p.team.map((x,i)=>`<div>${memberLine(x,i)}</div>`).join('')||'まだ獲得なし'}</div>`).join('');
+ setMarkup('allTeamsList',(r.players||[]).map(p=>`<div class="player" style="margin-bottom:8px"><strong>${esc(p.nickname)} · ${p.team.length}/9人</strong>${p.team.map((x,i)=>`<div>${memberLine(x,i)}</div>`).join('')||'まだ獲得なし'}</div>`).join(''));
  const history=r.round_history||[];
  const rounds=[...new Set(history.map(x=>x.round_no))].sort((a,b)=>b-a);
  const historyKey=JSON.stringify(history);
@@ -235,7 +255,7 @@ function renderRoom(){
  $('roomCodeDisplay').textContent=r.code;
  $('roomMode').textContent='ドラフト対象：'+(r.include_graduates?'歴代ヒロインズアイドル':'現役ヒロインズアイドル');
  updateGroupFilter();
- $('players').innerHTML=(r.players||[]).map(p=>`<div class="player"><strong>${esc(p.nickname)}</strong><span class="pill">${p.is_done?'終了':p.team.length+'/9人'}</span></div>`).join('');
+ setMarkup('players',(r.players||[]).map(p=>`<div class="player"><strong>${esc(p.nickname)}</strong><span class="pill">${p.is_done?'終了':p.team.length+'/9人'}</span></div>`).join(''));
  const isHost=session.player_id===r.host_player_id;
  show('hostControls',isHost&&r.status==='waiting');
  $('startGame').disabled=(r.players||[]).length<1;
@@ -264,6 +284,7 @@ function eligibleIdols(){return idols.filter(i=>roomState?.include_graduates===t
 function updateGroupFilter(){
  const previous=$('groupFilter').value;
  const groups=[...new Set(eligibleIdols().map(x=>x.group_name))];
+ if(groups.includes("卒業メンバー")){groups.splice(groups.indexOf("卒業メンバー"),1);groups.push("卒業メンバー");}
  const filter=$('groupFilter');
  const current=Array.from(filter.options).map(o=>o.value);
  if(JSON.stringify(current)===JSON.stringify(['',...groups]))return;
@@ -271,18 +292,41 @@ function updateGroupFilter(){
  $('groupFilter').value=groups.includes(previous)?previous:'';
 }
 let clockOffset=0;
-function updateTimers(){if(!roomState||roomState.status!=="playing")return;const remaining=d=>Math.max(0,Math.ceil((Date.parse(d)-Date.now()-clockOffset)/1000));const fmt=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");const el=$("pickTimer");el.hidden=!!roomState.battles?.length;const n=remaining(roomState.pick_deadline);el.textContent=Number.isFinite(n)?"指名締切まで "+fmt(n):"締切を確認中";el.style.color=n<=10?"#FFD600":"white";document.querySelectorAll("[data-deadline]").forEach(e=>{const n=remaining(e.dataset.deadline);e.textContent="選択締切まで "+fmt(n);});}
+function updateTimers(){
+ const active=!!session&&roomState?.status==='playing';
+ show('fixedTimer',active);document.body.classList.toggle('timer-active',active);
+ if(!active){document.body.classList.remove("battle-active");return;}
+ const remaining=d=>Math.max(0,Math.ceil((Date.parse(d)-Date.now()-clockOffset)/1000));
+ const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+ const battles=roomState.battles||[];const mine=battles.filter(b=>b.players.includes(session.player_id)&&!b.submitted.includes(session.player_id));
+ const deadlines=(mine.length?mine:battles).map(b=>remaining(b.deadline)).filter(Number.isFinite);
+ const n=battles.length?(deadlines.length?Math.min(...deadlines):NaN):remaining(roomState.pick_deadline);
+ const round=$('roundNo').textContent;
+ const competing=battles.length>0;
+ const involved=battles.some(b=>b.players.includes(session.player_id));
+ $('fixedTimer').classList.toggle('battle-alert',competing);
+ document.body.classList.toggle('battle-active',competing);
+ show('fixedTimerNotice',competing);show('fixedTimerJump',competing);
+ $('fixedTimerNotice').textContent=mine.length?'⚠️ 指名被り発生！':involved?'じゃんけん選択済み':'他の参加者がじゃんけん中';
+ $('fixedTimerLabel').textContent=round+' · '+(mine.length?'じゃんけん受付中':competing?'結果待ち':'指名締切');
+ $('fixedTimerValue').textContent=Number.isFinite(n)?fmt(n):'--:--';
+ $('fixedTimer').style.color=n<=10?'#FFD600':'white';
+ $('fixedTimerFill').style.width=(Number.isFinite(n)?Math.min(100,100*n/(battles.length?10:120)):0)+'%';
+ $('pickTimer').hidden=true;
+ document.querySelectorAll('[data-deadline]').forEach(e=>{const t=remaining(e.dataset.deadline);e.textContent='選択締切まで '+(Number.isFinite(t)?fmt(t):'--:--');});
+}
+$('fixedTimerJump').onclick=()=>{const target=$('battleArea').querySelector('button[data-hand]')?.closest('.notice')||$('battleArea');target.style.scrollMarginTop='190px';target.scrollIntoView({block:'start',behavior:'smooth'});};
 setInterval(updateTimers,250);
 function renderBattles(r){
  const battles=r.battles||[]; show('battleArea',battles.length>0);
- $('battleArea').innerHTML=battles.map(b=>{const idol=idols.find(i=>i.id===b.idol_id);const mine=b.players.includes(session.player_id), sent=b.submitted.includes(session.player_id);return `<div class="notice">${portrait(idol,true)}<strong>✊ 指名競合：${esc(idol?.name||r.round_history?.find(x=>x.idol_id===b.idol_id)?.idol_name||'アイドル')}</strong><p>じゃんけん ${b.attempt}回目</p><p style="color:#FFD600;font-weight:bold" data-deadline="${esc(b.deadline)}"></p>${Object.entries(b.last||{}).map(([id,hand])=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${({rock:'✊',paper:'✋',scissors:'✌️'})[hand]}</div>`).join('')}${b.players.map(id=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${b.submitted.includes(id)?'選択済み':'選択待ち'}</div>`).join('')}${mine&&!sent?`<div class="row">${[['rock','✊ グー'],['scissors','✌️ チョキ'],['paper','✋ パー']].map(([hand,label])=>`<button class="secondary" data-battle="${b.idol_id}" data-attempt="${b.attempt}" data-hand="${hand}">${label}</button>`).join('')}</div>`: '<p>結果を待っています</p>'}</div>`}).join('');
+ if(!setMarkup('battleArea',battles.map(b=>{const idol=idols.find(i=>i.id===b.idol_id);const mine=b.players.includes(session.player_id), sent=b.submitted.includes(session.player_id);return `<div class="notice">${portrait(idol,true)}<strong>✊ 指名競合：${esc(idol?.name||r.round_history?.find(x=>x.idol_id===b.idol_id)?.idol_name||'アイドル')}</strong><p>じゃんけん ${b.attempt}回目</p><p style="color:#FFD600;font-weight:bold" data-deadline="${esc(b.deadline)}"></p>${Object.entries(b.last||{}).map(([id,hand])=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${({rock:'✊',paper:'✋',scissors:'✌️'})[hand]}</div>`).join('')}${b.players.map(id=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${b.submitted.includes(id)?'選択済み':'選択待ち'}</div>`).join('')}${mine&&!sent?`<div class="row">${[['rock','✊ グー'],['scissors','✌️ チョキ'],['paper','✋ パー']].map(([hand,label])=>`<button class="secondary" data-battle="${b.idol_id}" data-attempt="${b.attempt}" data-hand="${hand}">${label}</button>`).join('')}</div>`: '<p>結果を待っています</p>'}</div>`}).join('')))return;
  $('battleArea').querySelectorAll('button').forEach(btn=>btn.onclick=async()=>{btn.disabled=true;try{await rpc('submit_draft_hand',{p_code:session.code,p_token:session.token,p_idol_id:btn.dataset.battle,p_attempt:Number(btn.dataset.attempt),p_hand:btn.dataset.hand});await refreshRoom()}catch(e){fail(e);btn.disabled=false}});
 }
 function renderGame(){
  const r=roomState, me=r.players.find(p=>p.id===session.player_id);
  if(!me)return;
  $('roundNo').textContent=`第${r.logical_round??r.round_no}巡${r.retry_no===1?' 再指名':r.retry_no===2?' 再々指名':r.retry_no>2?' 再指名'+r.retry_no+'回目':''}`;$('myCount').textContent=me.team.length+' / 9';
- $('myTeam').innerHTML=me.team.length?me.team.map(memberLine).join(''):'まだ獲得メンバーはいません。';
+ setMarkup('myTeam',me.team.length?me.team.map(memberLine).join(''):'まだ獲得メンバーはいません。');
  renderBattles(r);
  if((r.battles||[]).length){show('pickArea',false);show('stopGame',false);msg('gameMessage','競合のじゃんけん中！');return;}
  const submitted=(r.submitted_player_ids||[]).includes(me.id);
@@ -297,12 +341,12 @@ function renderIdols(me){
  const q=$('idolSearch').value.trim().toLowerCase(),g=$('groupFilter').value;
  const taken=new Set(roomState.players.flatMap(p=>p.team.map(x=>x.id)));
  const list=eligibleIdols().filter(i=>(!g||i.group_name===g)&&(!q||i.name.toLowerCase().includes(q)||i.group_name.toLowerCase().includes(q)));
- $('idolList').innerHTML=list.map(i=>`<button class="idol" ${taken.has(i.id)?'disabled':''} data-id="${i.id}" style="${roomState.pending_idol===i.id?'outline:3px solid #FFD600':''}">${portrait(i)}${esc(i.name)}<small>${esc(i.group_name)}${taken.has(i.id)?' · 指名済み':''}</small></button>`).join('')||'<p class="muted">該当するメンバーがいません。</p>';
- $('idolList').querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{const round=roomState.round_no,id=b.dataset.id;try{await rpc('select_draft_pick',{p_code:session.code,p_token:session.token,p_idol_id:id,p_round:round});if(confirm(b.textContent+' を指名確定する？（時間切れ時は選択中のメンバーを自動確定）'))await rpc('submit_draft_pick_timed',{p_code:session.code,p_token:session.token,p_idol_id:id,p_round:round});await refreshRoom()}catch(e){fail(e);await refreshRoom()}});
+ if(!setMarkup('idolList',list.map(i=>`<button class="idol" ${taken.has(i.id)?'disabled':''} data-id="${i.id}" style="${roomState.pending_idol===i.id?'outline:3px solid #FFD600':''}">${portrait(i)}${esc(i.name)}<small>${esc(i.group_name)}${taken.has(i.id)?' · 指名済み':''}</small></button>`).join('')||'<p class="muted">該当するメンバーがいません。</p>'))return;
+ $('idolList').querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{if(pickBusy||dialogResolve)return;pickBusy=true;const current=session,round=roomState.round_no,id=b.dataset.id;try{await rpc('select_draft_pick',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});const yes=await gameDialog((idols.find(i=>i.id===id)?.name||b.textContent)+' を指名しますか？\n時間切れ時は選択中のメンバーを自動確定します。','指名確認','指名確定');if(yes&&session===current&&roomState?.round_no===round&&roomState?.status==='playing')await rpc('submit_draft_pick_timed',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});await refreshRoom()}catch(e){fail(e);await refreshRoom()}finally{pickBusy=false}});
 }
 $('idolSearch').oninput=()=>{if(roomState)renderIdols(roomState.players.find(p=>p.id===session.player_id))};
 $('groupFilter').onchange=()=>{if(roomState)renderIdols(roomState.players.find(p=>p.id===session.player_id))};
-$('stopGame').onclick=async()=>{if(!confirm('ドラフトを終了すると、もう参加し直せません。本当に終了する？'))return;try{await rpc('stop_draft_player',{p_code:session.code,p_token:session.token});await refreshRoom()}catch(e){fail(e)}};
+$('stopGame').onclick=async()=>{if(!await gameDialog('ドラフトを終了すると、もう参加し直せません。本当に終了する？','終了確認','終了する'))return;try{await rpc('stop_draft_player',{p_code:session.code,p_token:session.token});await refreshRoom()}catch(e){fail(e)}};
 $('teamName').oninput=$('teamSong').oninput=()=>{nameDirty=true;};
 $('saveTeamName').onclick=async()=>{
  if(nameSaving||!session)return;
@@ -342,16 +386,16 @@ $('copyShare').onclick=async()=>{try{const text=shareText();await navigator.clip
 function renderResults(){
  if(nameRoom!==session.code){nameRoom=session.code;nameDirty=false;$('teamNameStatus').textContent='';$('shareStatus').textContent='';}
  if(!nameDirty&&!nameSaving){$('teamName').value=teamNames[session.player_id]||'';$('teamSong').value=teamSongs[session.player_id]||'';}
- $('resultList').innerHTML=roomState.players.map(p=>`<div class="resultrow"><div><strong>${esc(teamNames[p.id]||"グループ名未設定")}</strong><div class="muted">${esc(p.nickname)}</div>${teamSongs[p.id]?`<div style="overflow-wrap:anywhere;margin:6px 0">🎵 歌わせたい曲：${esc(teamSongs[p.id])}</div>`:''}<div class="muted">${p.team.map(memberLine).join('')||'獲得なし'}</div></div><strong>${p.team.length}人</strong></div>`).join('');
+ setMarkup('resultList',roomState.players.map(p=>`<div class="resultrow"><div><strong>${esc(teamNames[p.id]||"グループ名未設定")}</strong><div class="muted">${esc(p.nickname)}</div>${teamSongs[p.id]?`<div style="overflow-wrap:anywhere;margin:6px 0">🎵 歌わせたい曲：${esc(teamSongs[p.id])}</div>`:''}<div class="muted">${p.team.map(memberLine).join('')||'獲得なし'}</div></div><strong>${p.team.length}人</strong></div>`).join(''));
 }
-function returnHome(){
+async function returnHome(){
  const playing=roomState?.status==='playing';
  const warning=playing?'ホームに戻るとこの端末の参加情報が消えます。元の参加者として復帰できず、他の参加者が指名待ちになる場合があります。戻りますか？':'ホームに戻りますか？ この端末の参加情報が消えます。ルーム自体は削除されません。';
- if(!confirm(warning))return;
- shareCache=null;if($('sharePreview').dataset.url)URL.revokeObjectURL($('sharePreview').dataset.url);$('sharePreview').innerHTML='';delete $('sharePreview').dataset.url;localStorage.removeItem(localKey);session=null;roomState=null;nameRoom=null;nameDirty=false;teamNames={};teamSongs={};$('teamName').value='';$('teamSong').value='';
+ if(!await gameDialog(warning,'ホームに戻る','戻る'))return;
+ shareCache=null;if($('sharePreview').dataset.url)URL.revokeObjectURL($('sharePreview').dataset.url);$('sharePreview').innerHTML='';delete $('sharePreview').dataset.url;localStorage.removeItem(localKey);session=null;roomState=null;updateTimers();nameRoom=null;nameDirty=false;teamNames={};teamSongs={};$('teamName').value='';$('teamSong').value='';
  for(const id of ['room','results','game','allTeams','history','battleArea'])show(id,false);
  for(const id of ['roomCode','idolSearch','groupFilter'])$(id).value='';
- for(const id of ['players','allTeamsList','historyList','battleArea','idolList','myTeam','resultList'])$(id).innerHTML='';
+ for(const id of ['players','allTeamsList','historyList','battleArea','idolList','myTeam','resultList']){renderedMarkup.delete($(id));$(id).innerHTML='';}
  delete $('historyList').dataset.key;
  show('home');window.scrollTo(0,0);
 }
