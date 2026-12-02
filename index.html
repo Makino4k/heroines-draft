@@ -50,7 +50,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #gameDialog .dialogPanel{background:white;color:#222;border-radius:18px;padding:22px;width:min(100%,400px);box-shadow:0 8px 40px #0005;text-align:center}
 #dialogMessage{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}#dialogCancel{background:#eee;color:#222;width:100%;margin-top:8px}
 #fixedTimer{position:fixed;top:calc(env(safe-area-inset-top, 0px) + 8px);left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:728px;z-index:1000;background:#a51f63;color:white;border:1px solid #ffffff90;border-radius:12px;padding:8px 12px;box-shadow:0 3px 12px #0003;pointer-events:none}
-#fixedTimerLine{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:700}#fixedTimerValue{font-size:23px;font-variant-numeric:tabular-nums;white-space:nowrap}#fixedTimerTrack{height:4px;background:#ffffff40;border-radius:4px;margin-top:4px;overflow:hidden}#fixedTimerFill{height:100%;background:currentColor;border-radius:4px}body.timer-active main{padding-top:92px}
+#fixedTimerLine{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:700}#fixedTimerValue{font-size:23px;font-variant-numeric:tabular-nums;white-space:nowrap}#fixedTimerTrack{height:12px;background:#ffffff40;border-radius:8px;margin-top:6px;overflow:hidden}#fixedTimerFill{height:100%;background:currentColor;border-radius:8px}body.timer-active main{padding-top:104px}
 </style>
 </head>
 <body><div id="fixedTimer" class="hidden" role="timer" aria-label="残り時間"><div id="fixedTimerLine"><span id="fixedTimerLabel"></span><span id="fixedTimerValue"></span></div><div id="fixedTimerTrack"><div id="fixedTimerFill"></div></div></div><main>
