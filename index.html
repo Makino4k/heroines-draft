@@ -62,8 +62,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <details class="howto"><summary>遊び方 / HOW TO PLAY</summary><div class="card">
 <h2>ヒロインズドラフトの遊び方</h2><p>HEROINESのアイドルを指名して、自分だけのオリジナルアイドルグループを作ろう！</p>
 <ol><li><strong>ルームを作成・参加</strong>ニックネームと参加人数（1〜9人）を設定してルームを作成。友達にルームコードを共有し、全員が揃ったらドラフト開始！ 1人でも遊べます。</li>
-<li><strong>好きなアイドルを指名</strong>各ラウンドで加入させたいアイドルを1人選択。参加者全員が同時に指名します。<br><strong>第1巡指名はセンター指名！</strong> グループのセンターにしたいアイドルを指名しよう。</li>
-<li><strong>指名が被ったらじゃんけん</strong>同じアイドルを複数人が指名した場合は、じゃんけんで獲得者を決定！ 負けた人は次の指名で別のアイドルを選ぼう。</li>
+<li><strong>好きなアイドルを指名</strong>各ラウンドで加入させたいアイドルを1人選択。参加者全員が同時に指名します。制限時間は120秒。時間切れ時は選択済みなら自動確定、未選択ならその巡をスキップします。<br><strong>第1巡指名はセンター指名！</strong> グループのセンターにしたいアイドルを指名しよう。</li>
+<li><strong>指名が被ったらじゃんけん</strong>同じアイドルを複数人が指名した場合は、じゃんけんで獲得者を決定！ 制限時間は10秒。未選択ならランダム、あいこなら再度10秒。 負けた人は次の指名で別のアイドルを選ぼう。</li>
 <li><strong>自分だけのグループを結成</strong>獲得済みのアイドルは指名できません。グループは2〜9人。2人以上獲得したら好きなタイミングで指名を終了できます。</li>
 <li><strong>ドラフト終了！</strong>全員の指名が終了したらグループ完成！ 好きなグループ名をつけたり、結果画像を保存したり、Xでシェアしよう。</li></ol><p>#ヒロインズドラフトファンメイド</p>
 </div></details>
@@ -96,8 +96,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <details class="howto hidden" id="roomHowto"><summary>遊び方 / HOW TO PLAY</summary><div class="card">
 <h2>ヒロインズドラフトの遊び方</h2><p>HEROINESのアイドルを指名して、自分だけのオリジナルアイドルグループを作ろう！</p>
 <ol><li><strong>ルームを作成・参加</strong>ニックネームと参加人数（1〜9人）を設定してルームを作成。友達にルームコードを共有し、全員が揃ったらドラフト開始！ 1人でも遊べます。</li>
-<li><strong>好きなアイドルを指名</strong>各ラウンドで加入させたいアイドルを1人選択。参加者全員が同時に指名します。<br><strong>第1巡指名はセンター指名！</strong> グループのセンターにしたいアイドルを指名しよう。</li>
-<li><strong>指名が被ったらじゃんけん</strong>同じアイドルを複数人が指名した場合は、じゃんけんで獲得者を決定！ 負けた人は次の指名で別のアイドルを選ぼう。</li>
+<li><strong>好きなアイドルを指名</strong>各ラウンドで加入させたいアイドルを1人選択。参加者全員が同時に指名します。制限時間は120秒。時間切れ時は選択済みなら自動確定、未選択ならその巡をスキップします。<br><strong>第1巡指名はセンター指名！</strong> グループのセンターにしたいアイドルを指名しよう。</li>
+<li><strong>指名が被ったらじゃんけん</strong>同じアイドルを複数人が指名した場合は、じゃんけんで獲得者を決定！ 制限時間は10秒。未選択ならランダム、あいこなら再度10秒。 負けた人は次の指名で別のアイドルを選ぼう。</li>
 <li><strong>自分だけのグループを結成</strong>獲得済みのアイドルは指名できません。グループは2〜9人。2人以上獲得したら好きなタイミングで指名を終了できます。</li>
 <li><strong>ドラフト終了！</strong>全員の指名が終了したらグループ完成！ 好きなグループ名をつけたり、結果画像を保存したり、Xでシェアしよう。</li></ol><p>#ヒロインズドラフトファンメイド</p>
 </div></details>
@@ -105,7 +105,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div id="history" class="card hidden"><h2>指名・抽選結果</h2><div id="historyList"></div></div>
 <div id="game" class="hidden">
 <div class="card">
-<div class="row"><div><div class="muted">ROUND</div><div class="status" id="roundNo">1</div></div><div><div class="muted">あなたの獲得人数</div><div class="status" id="myCount">0 / 9</div></div></div>
+<div id="pickTimer" class="notice" style="text-align:center;font-weight:bold;font-size:24px"></div><div class="row"><div><div class="muted">ROUND</div><div class="status" id="roundNo">1</div></div><div><div class="muted">あなたの獲得人数</div><div class="status" id="myCount">0 / 9</div></div></div>
 <div id="gameMessage" class="notice">センターに指名するメンバーを選んでね。</div>
 <div id="battleArea" class="hidden"></div><div id="pickArea"><label>グループで絞り込む</label><select id="groupFilter"><option value="">すべてのグループ</option></select>
 <label>メンバーを検索</label><input id="idolSearch" placeholder="名前で検索">
@@ -177,7 +177,7 @@ async function refreshRoom(){
   names=Object.fromEntries((rows||[]).map(x=>[x.player_id,x.group_name]));}catch(e){console.warn(e);names=teamNames; if(session===current)$('teamNameStatus').textContent='名前の取得に失敗しました。SQL設定を確認してください。';}
  }
  if(session!==current||seq!==refreshSeq)return;
- teamNames=names;roomState=data;renderRoom();
+ teamNames=names;roomState=data;clockOffset=Date.parse(data.server_now)-Date.now();renderRoom();updateTimers();
 }
 function portrait(x,small=false){
  const raw=(idols.find(i=>i.id===x?.id)?.image_url||x?.image_url||'').trim();
@@ -234,9 +234,12 @@ async function loadIdols(){
  const groups=[...new Set(idols.map(x=>x.group_name))];
  $('groupFilter').innerHTML='<option value="">すべてのグループ</option>'+groups.map(g=>`<option>${esc(g)}</option>`).join('');
 }
+let clockOffset=0;
+function updateTimers(){if(!roomState||roomState.status!=="playing")return;const remaining=d=>Math.max(0,Math.ceil((Date.parse(d)-Date.now()-clockOffset)/1000));const fmt=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");const el=$("pickTimer");el.hidden=!!roomState.battles?.length;const n=remaining(roomState.pick_deadline);el.textContent=Number.isFinite(n)?"指名締切まで "+fmt(n):"締切を確認中";el.style.color=n<=10?"#FFD600":"white";document.querySelectorAll("[data-deadline]").forEach(e=>{const n=remaining(e.dataset.deadline);e.textContent="選択締切まで "+fmt(n);});}
+setInterval(updateTimers,250);
 function renderBattles(r){
  const battles=r.battles||[]; show('battleArea',battles.length>0);
- $('battleArea').innerHTML=battles.map(b=>{const idol=idols.find(i=>i.id===b.idol_id);const mine=b.players.includes(session.player_id), sent=b.submitted.includes(session.player_id);return `<div class="notice">${portrait(idol,true)}<strong>✊ 指名競合：${esc(idol?.name||r.round_history?.find(x=>x.idol_id===b.idol_id)?.idol_name||'アイドル')}</strong><p>じゃんけん ${b.attempt}回目</p>${Object.entries(b.last||{}).map(([id,hand])=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${({rock:'✊',paper:'✋',scissors:'✌️'})[hand]}</div>`).join('')}${b.players.map(id=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${b.submitted.includes(id)?'選択済み':'選択待ち'}</div>`).join('')}${mine&&!sent?`<div class="row">${[['rock','✊ グー'],['scissors','✌️ チョキ'],['paper','✋ パー']].map(([hand,label])=>`<button class="secondary" data-battle="${b.idol_id}" data-attempt="${b.attempt}" data-hand="${hand}">${label}</button>`).join('')}</div>`: '<p>結果を待っています</p>'}</div>`}).join('');
+ $('battleArea').innerHTML=battles.map(b=>{const idol=idols.find(i=>i.id===b.idol_id);const mine=b.players.includes(session.player_id), sent=b.submitted.includes(session.player_id);return `<div class="notice">${portrait(idol,true)}<strong>✊ 指名競合：${esc(idol?.name||r.round_history?.find(x=>x.idol_id===b.idol_id)?.idol_name||'アイドル')}</strong><p>じゃんけん ${b.attempt}回目</p><p style="color:#FFD600;font-weight:bold" data-deadline="${esc(b.deadline)}"></p>${Object.entries(b.last||{}).map(([id,hand])=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${({rock:'✊',paper:'✋',scissors:'✌️'})[hand]}</div>`).join('')}${b.players.map(id=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${b.submitted.includes(id)?'選択済み':'選択待ち'}</div>`).join('')}${mine&&!sent?`<div class="row">${[['rock','✊ グー'],['scissors','✌️ チョキ'],['paper','✋ パー']].map(([hand,label])=>`<button class="secondary" data-battle="${b.idol_id}" data-attempt="${b.attempt}" data-hand="${hand}">${label}</button>`).join('')}</div>`: '<p>結果を待っています</p>'}</div>`}).join('');
  $('battleArea').querySelectorAll('button').forEach(btn=>btn.onclick=async()=>{btn.disabled=true;try{await rpc('submit_draft_hand',{p_code:session.code,p_token:session.token,p_idol_id:btn.dataset.battle,p_attempt:Number(btn.dataset.attempt),p_hand:btn.dataset.hand});await refreshRoom()}catch(e){fail(e);btn.disabled=false}});
 }
 function renderGame(){
@@ -257,8 +260,8 @@ function renderIdols(me){
  const q=$('idolSearch').value.trim().toLowerCase(),g=$('groupFilter').value;
  const taken=new Set(roomState.players.flatMap(p=>p.team.map(x=>x.id)));
  const list=idols.filter(i=>(!g||i.group_name===g)&&(!q||i.name.toLowerCase().includes(q)||i.group_name.toLowerCase().includes(q)));
- $('idolList').innerHTML=list.map(i=>`<button class="idol" ${taken.has(i.id)?'disabled':''} data-id="${i.id}">${portrait(i)}${esc(i.name)}<small>${esc(i.group_name)}${taken.has(i.id)?' · 指名済み':''}</small></button>`).join('')||'<p class="muted">該当するメンバーがいません。</p>';
- $('idolList').querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{if(!confirm(b.textContent+' を指名する？'))return;try{await rpc('submit_draft_pick',{p_code:session.code,p_token:session.token,p_idol_id:b.dataset.id});await refreshRoom()}catch(e){fail(e)}});
+ $('idolList').innerHTML=list.map(i=>`<button class="idol" ${taken.has(i.id)?'disabled':''} data-id="${i.id}" style="${roomState.pending_idol===i.id?'outline:3px solid #FFD600':''}">${portrait(i)}${esc(i.name)}<small>${esc(i.group_name)}${taken.has(i.id)?' · 指名済み':''}</small></button>`).join('')||'<p class="muted">該当するメンバーがいません。</p>';
+ $('idolList').querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{const round=roomState.round_no,id=b.dataset.id;try{await rpc('select_draft_pick',{p_code:session.code,p_token:session.token,p_idol_id:id,p_round:round});if(confirm(b.textContent+' を指名確定する？（時間切れ時は選択中のメンバーを自動確定）'))await rpc('submit_draft_pick_timed',{p_code:session.code,p_token:session.token,p_idol_id:id,p_round:round});await refreshRoom()}catch(e){fail(e);await refreshRoom()}});
 }
 $('idolSearch').oninput=()=>{if(roomState)renderIdols(roomState.players.find(p=>p.id===session.player_id))};
 $('groupFilter').onchange=()=>{if(roomState)renderIdols(roomState.players.find(p=>p.id===session.player_id))};
