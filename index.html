@@ -315,8 +315,12 @@ async function ensureIdols(){
 function prefetchIdols(){if(!idolsReady&&!idolsTask)void ensureIdols().then(()=>{if(session&&roomState)renderRoom();}).catch(e=>console.warn(e));}
 async function loadIdols(){
  if(!allowed())throw Error('ただいまメンテナンス中です');
- const {data,error}=await sb.from('draft_idols').select('id,name,group_name,image_url,member_colors').eq('active',true).order('group_name').order('name');
- if(error)throw error;idols=(data||[]).sort((a,b)=>groupRank(a.group_name)-groupRank(b.group_name));
+ const response=await fetch('./idols.json',{cache:'no-cache'});
+ if(!response.ok)throw Error('メンバーデータを取得できませんでした（'+response.status+'）');
+ const data=await response.json();
+ if(!Array.isArray(data)||!data.length||!data.every(i=>i&&typeof i.id==='string'&&typeof i.name==='string'&&typeof i.group_name==='string'&&Array.isArray(i.member_colors)))throw Error('メンバーデータの形式が正しくありません');
+ if(!allowed())throw Error('ただいまメンテナンス中です');
+ idols=data.sort((a,b)=>groupRank(a.group_name)-groupRank(b.group_name));
  updateGroupFilter();
 }
 function groupRank(g){return g==='脱退者'?2:g==='卒業メンバー'?1:0;}
