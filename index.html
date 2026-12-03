@@ -224,8 +224,8 @@ $('draftMode').onchange=()=>{$('modeHelp').textContent=$('draftMode').value==='h
 $('createRoom').onclick=async()=>{
  if(roomBusy)return;roomBusy=true;roomButtons(true,"create");
  try{
- if(session||getSession()){session=session||getSession();paused=false;await refreshRoom();return;}
  if(!$('nickname').value.trim())throw Error('ニックネームを入力してね。');
+ clearTimeout(poller);paused=true;refreshSeq++;session=null;roomState=null;connectionRestored();updateResume();updateTimers();
  const data=await rpc('create_draft_room_mode',{p_nickname:$('nickname').value.trim(),p_max_players:Number($('maxPlayers').value),p_include_graduates:$('draftMode').value==='history'});
  setSession(data);await refreshRoom();schedulePoll();
  }catch(e){fail(e)}finally{roomBusy=false;roomButtons(false);schedulePoll()}
@@ -233,8 +233,9 @@ $('createRoom').onclick=async()=>{
 $('joinRoom').onclick=async()=>{
  if(roomBusy)return;roomBusy=true;roomButtons(true,"join");
  try{
- if(session||getSession()){session=session||getSession();paused=false;await refreshRoom();return;}
  if(!$('joinNickname').value.trim())throw Error('ニックネームを入力してね。');
+ if(!$('roomCode').value.trim())throw Error('ルームコードを入力してね。');
+ clearTimeout(poller);paused=true;refreshSeq++;session=null;roomState=null;connectionRestored();updateResume();updateTimers();
  const data=await rpc('join_draft_room',{p_code:$('roomCode').value.trim().toUpperCase(),p_nickname:$('joinNickname').value.trim()});
  setSession(data);await refreshRoom();schedulePoll();
  }catch(e){fail(e)}finally{roomBusy=false;roomButtons(false);schedulePoll()}
@@ -476,9 +477,9 @@ function pollDelay(){
 function schedulePoll(delay=pollDelay()){clearTimeout(poller);if(!allowed()||!session||paused||document.hidden||navigator.onLine===false)return;if(roomState?.status==='finished'&&!reconnecting&&delay!==0)return;poller=setTimeout(tick,delay+Math.random()*350);}
 async function tick(){
  if(document.hidden||navigator.onLine===false)return;if(tickBusy||roomBusy||startBusy||nameSaving||(pickBusy&&!dialogResolve)||!session||paused){schedulePoll();return;}
- tickBusy=true;
- try{await refreshRoom();pollFailures=0;}
- catch(e){pollFailures++;connectionLost(e);}
+ tickBusy=true;const tickSession=session;
+ try{await refreshRoom();if(session===tickSession)pollFailures=0;}
+ catch(e){if(session===tickSession&&!paused){pollFailures++;connectionLost(e);}}
  finally{tickBusy=false;schedulePoll();}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(poller);else if(session&&!tickBusy)schedulePoll(0);});
