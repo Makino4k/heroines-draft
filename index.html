@@ -150,7 +150,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </div>
 <div class="card"><h2>現在の獲得メンバー</h2><div id="myTeam" class="muted">まだ獲得メンバーはいません。</div></div>
 </div>
-<div id="results" class="card hidden"><h2>ドラフト結果</h2><div class="notice" style="background:#fff;color:#333;line-height:1.6" role="note"><strong style="color:#B52B65">⚠️ ドラフト結果の保存期限について</strong><div style="margin-top:5px">ドラフト結果は終了から1時間経過すると自動削除の対象となります。お早めに結果画像の保存・Xへの投稿をお願いします。</div></div><div id="nameEditor"><label for="teamName">あなたのグループ名（任意・30文字まで）</label><input id="teamName" maxlength="30" placeholder="未入力でも画像保存・シェアできます"><label for="teamSong">歌わせたい曲（任意・100文字まで）</label><input id="teamSong" maxlength="100" placeholder="曲名・アーティスト名を入力"><button id="saveTeamName" class="primary">グループ情報を保存</button><p id="teamNameStatus" class="muted" aria-live="polite"></p></div><button id="refreshResults" class="secondary" style="width:100%;margin-top:8px">全員の結果を更新</button><div id="resultList"></div><button id="shareX" class="primary" style="width:100%;margin-top:14px;background:#111;color:white">𝕏 で結果をシェア</button><button id="saveShareImage" class="secondary" style="width:100%;margin-top:8px">結果画像を保存</button><div id="sharePreview" style="margin-top:8px"></div><button id="copyShare" class="secondary" style="width:100%;margin-top:8px">投稿文をコピー</button><p id="shareStatus" class="muted" aria-live="polite"></p><button id="backHome" class="secondary" style="width:100%;margin-top:14px">トップへ戻る</button></div>
+<div id="results" class="card hidden"><h2>ドラフト結果</h2><div class="notice" style="background:#fff;color:#333;line-height:1.6" role="note"><strong style="color:#B52B65">⚠️ ドラフト結果の保存期限について</strong><div style="margin-top:5px">ドラフト結果は終了から1時間経過すると自動削除の対象となります。お早めに結果画像の保存・Xへの投稿をお願いします。</div></div><div id="nameEditor"><label for="teamName">あなたのグループ名（任意・30文字まで）</label><input id="teamName" maxlength="30" placeholder="未入力でも画像保存・シェアできます"><label for="teamSong">歌わせたい曲（任意・100文字まで）</label><input id="teamSong" maxlength="100" placeholder="曲名・アーティスト名を入力"><button id="saveTeamName" class="primary">グループ情報を保存</button><p id="teamNameStatus" class="muted" aria-live="polite"></p></div><div id="resultList"></div><button id="shareX" class="primary" style="width:100%;margin-top:14px;background:#111;color:white">𝕏 で結果をシェア</button><button id="saveShareImage" class="secondary" style="width:100%;margin-top:8px">結果画像を保存</button><div id="sharePreview" style="margin-top:8px"></div><button id="copyShare" class="secondary" style="width:100%;margin-top:8px">投稿文をコピー</button><p id="shareStatus" class="muted" aria-live="polite"></p><div id="otherResults" class="hidden" style="margin-top:20px"><h3>他の参加者のドラフト結果</h3><button id="refreshResults" class="secondary" style="width:100%;margin-top:8px">全員の結果を更新</button><div id="otherResultList"></div></div><button id="backHome" class="secondary" style="width:100%;margin-top:14px">トップへ戻る</button></div>
 </section>
 <footer>HEROINES IDOL DRAFT · Online prototype
 <div style="margin:20px auto 0;padding:16px 12px;border-top:1px solid rgba(255,255,255,.45);text-align:left;font-size:12px;line-height:1.8;color:#fff;max-width:680px;overflow-wrap:anywhere">
@@ -448,7 +448,12 @@ $('refreshResults').onclick=async()=>{if(!session||tickBusy)return;const b=$('re
 function renderResults(){
  if(nameRoom!==session.code){nameRoom=session.code;nameDirty=false;$('teamNameStatus').textContent='';$('shareStatus').textContent='';}
  if(!nameDirty&&!nameSaving){$('teamName').value=teamNames[session.player_id]||'';$('teamSong').value=teamSongs[session.player_id]||'';}
- setMarkup('resultList',roomState.players.map(p=>`<div class="resultrow"><div><strong>${esc(teamNames[p.id]||"グループ名未設定")}</strong><div class="muted">${esc(p.nickname)}</div>${teamSongs[p.id]?`<div style="overflow-wrap:anywhere;margin:6px 0">🎵 歌わせたい曲：${esc(teamSongs[p.id])}</div>`:''}<div class="muted">${p.team.map(memberLine).join('')||'獲得なし'}</div></div><strong>${p.team.length}人</strong></div>`).join(''));
+ const resultRow=p=>`<div class="resultrow"><div><strong>${esc(teamNames[p.id]||"グループ名未設定")}</strong><div class="muted">${esc(p.nickname)}</div>${teamSongs[p.id]?`<div style="overflow-wrap:anywhere;margin:6px 0">🎵 歌わせたい曲：${esc(teamSongs[p.id])}</div>`:''}<div class="muted">${p.team.map(memberLine).join('')||'獲得なし'}</div></div><strong>${p.team.length}人</strong></div>`;
+ const mine=roomState.players.filter(p=>p.id===session.player_id);
+ const others=roomState.players.filter(p=>p.id!==session.player_id);
+ setMarkup('resultList',mine.map(resultRow).join(''));
+ setMarkup('otherResultList',others.map(resultRow).join(''));
+ show('otherResults',others.length>0);
 }
 async function returnHome(){
  const playing=roomState?.status==='playing';
@@ -458,7 +463,7 @@ async function returnHome(){
  for(const id of ['room','results','game','allTeams','history','battleArea'])show(id,false);
  selectedColor='';updateColorFilter();
  for(const id of ['roomCode','idolSearch','groupFilter'])$(id).value='';
- for(const id of ['players','allTeamsList','historyList','battleArea','idolList','myTeam','resultList']){renderedMarkup.delete($(id));$(id).innerHTML='';}
+ for(const id of ['players','allTeamsList','historyList','battleArea','idolList','myTeam','resultList','otherResultList']){renderedMarkup.delete($(id));$(id).innerHTML='';}
  delete $('historyList').dataset.key;
  show('home',allowed());window.scrollTo(0,0);
 }
