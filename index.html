@@ -241,19 +241,19 @@ $('draftMode').onchange=()=>{$('modeHelp').textContent=$('draftMode').value==='h
 $('createRoom').onclick=async()=>{
  if(roomBusy)return;roomBusy=true;roomButtons(true,"create");
  try{
- if(!$('nickname').value.trim())throw Error('ニックネームを入力してね。');
+
  clearTimeout(poller);paused=true;refreshSeq++;session=null;roomState=null;connectionRestored();updateResume();updateTimers();
- const data=await rpc('create_draft_room_mode',{p_nickname:$('nickname').value.trim(),p_max_players:Number($('maxPlayers').value),p_include_graduates:$('draftMode').value==='history'});
+ const data=await rpc('create_draft_room_mode',{p_nickname:$('nickname').value.trim()||'Uya',p_max_players:Number($('maxPlayers').value),p_include_graduates:$('draftMode').value==='history'});
  setSession(data);await refreshRoom();schedulePoll();
  }catch(e){fail(e)}finally{roomBusy=false;roomButtons(false);schedulePoll()}
 };
 $('joinRoom').onclick=async()=>{
  if(roomBusy)return;roomBusy=true;roomButtons(true,"join");
  try{
- if(!$('joinNickname').value.trim())throw Error('ニックネームを入力してね。');
+
  if(!$('roomCode').value.trim())throw Error('ルームコードを入力してね。');
  clearTimeout(poller);paused=true;refreshSeq++;session=null;roomState=null;connectionRestored();updateResume();updateTimers();
- const data=await rpc('join_draft_room',{p_code:$('roomCode').value.trim().toUpperCase(),p_nickname:$('joinNickname').value.trim()});
+ const data=await rpc('join_draft_room',{p_code:$('roomCode').value.trim().toUpperCase(),p_nickname:$('joinNickname').value.trim()||'Uya'});
  setSession(data);await refreshRoom();schedulePoll();
  }catch(e){fail(e)}finally{roomBusy=false;roomButtons(false);schedulePoll()}
 };
