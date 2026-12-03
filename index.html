@@ -88,6 +88,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </div></details>
 <div class="card">
 <h2>ゲームを始める</h2>
+<div id="resumeCard" class="notice hidden" role="status"><strong>前回のルームに復帰できます</strong><p id="resumeCode"></p><p id="resumeStatus"></p><button id="resumeRoom" class="primary" type="button">前回のルームに復帰する</button><button id="discardRoom" type="button">ルーム情報を破棄する</button></div>
 <label for="nickname">ルーム作成者のニックネーム</label><input id="nickname" maxlength="18" placeholder="例：Uya">
 <div class="row">
 <div><label>参加人数</label><select id="maxPlayers"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
@@ -112,6 +113,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div class="muted">ルームコード</div><div class="code-row"><div class="bigcode" id="roomCodeDisplay"></div><button type="button" class="secondary" id="copyRoomCode">コピー</button></div><div id="copyRoomStatus" class="copy-status" role="status" aria-live="polite"></div>
 <p class="muted">このコードを友達に送って参加してもらおう。</p>
 <p id="roomMode" style="font-weight:bold"></p>
+<div id="reconnectCard" class="notice hidden" role="status" aria-live="polite"><strong>通信が一時的に切断されました</strong><p>自動で再接続しています。獲得済みメンバーはサーバーに保持されます。制限時間は進行します。</p><button id="retryRoom" type="button" class="secondary">今すぐ再接続</button></div>
 <div id="roomStatus" class="notice">参加者を待っています。</div>
 <h3>参加メンバー</h3><div id="players" class="players"></div>
 <div id="hostControls"><button id="startGame" class="primary">ドラフト開始</button></div>
@@ -169,7 +171,15 @@ const localKey='heroines_draft_session_v1';
 localStorage.setItem('hd_url','https://lczrxnfwcnirrqxqdzjc.supabase.co');
 localStorage.setItem('hd_key','sb_publishable_0BtLmPkZ5dwk6jySSGIgug_-FzwdUJp');
 function getSession(){try{return JSON.parse(localStorage.getItem(localKey)||'null')}catch{return null}}
-function setSession(s){session=s;localStorage.setItem(localKey,JSON.stringify(s))}
+function setSession(s){session=s;try{localStorage.setItem(localKey,JSON.stringify(s))}catch(e){console.warn(e)}updateResume();}
+let paused=false, reconnecting=false;
+function updateResume(){const saved=session||getSession();show('resumeCard',!!saved);$('resumeCode').textContent=saved?'ルームコード：'+saved.code:'';}
+function connectionLost(e){if(!session||paused)return;reconnecting=true;show('reconnectCard',true);updateResume();$('resumeStatus').textContent='通信を確認しています。自動で再接続します。';console.warn(e);}
+function connectionRestored(){reconnecting=false;pollFailures=0;show('reconnectCard',false);$('resumeStatus').textContent='';}
+function clearSaved(){try{localStorage.removeItem(localKey)}catch(e){console.warn(e)}session=null;paused=false;refreshSeq++;connectionRestored();updateResume();}
+$('resumeRoom').onclick=async()=>{if(roomBusy||tickBusy||startBusy)return;session=session||getSession();if(!session)return;paused=false;roomBusy=true;$('resumeRoom').disabled=true;try{await refreshRoom()}catch(e){connectionLost(e);pollFailures++}finally{roomBusy=false;$('resumeRoom').disabled=false;schedulePoll()}};
+$('retryRoom').onclick=()=>{if(!tickBusy&&!roomBusy&&!startBusy&&session&&!paused)schedulePoll(0)};
+$('discardRoom').onclick=async()=>{if(roomBusy||startBusy)return;if(!await gameDialog('保存された参加情報を破棄すると、同じ参加者として復帰できなくなります。破棄しますか？','確認','破棄する'))return;clearSaved();roomState=null;updateTimers();};
 async function rpc(name,args){const {data,error}=await sb.rpc(name,args);if(error)throw error;return data}
 let dialogResolve=null;
 function gameDialog(message,title='確認',ok='確定',cancel=true){
@@ -179,7 +189,7 @@ function gameDialog(message,title='確認',ok='確定',cancel=true){
 }
 function closeGameDialog(value){const resolve=dialogResolve;dialogResolve=null;show('gameDialog',false);if(resolve)resolve(value);}
 $('dialogOK').onclick=()=>closeGameDialog(true);$('dialogCancel').onclick=()=>closeGameDialog(false);
-function fail(e){if(dialogResolve)closeGameDialog(false);void gameDialog(networkError(e)?'通信に失敗しました。接続を確認して、少し待ってから再試行してください。':(e.message||String(e)),'エラー','閉じる',false);}
+function fail(e){if(session&&networkError(e)){connectionLost(e);return;}if(dialogResolve)closeGameDialog(false);void gameDialog(networkError(e)?'通信に失敗しました。接続を確認して、少し待ってから再試行してください。':(e.message||String(e)),'エラー','閉じる',false);}
 let pickBusy=false, roomBusy=false, startBusy=false, tickBusy=false, idolsReady=false, idolsTask=null;
 function networkError(e){return /load failed|failed to fetch|network|timeout|aborterror/i.test(e?.message||String(e));}
 function roomButtons(on,action){for(const id of ["createRoom","joinRoom"])$(id).disabled=on;$("createRoom").textContent=on&&action==="create"?"ルーム作成中…":"ルームを作成";$("joinRoom").textContent=on&&action==="join"?"参加中…":"参加する";}
@@ -190,7 +200,7 @@ async function connect(){
  sb=window.supabase.createClient(url,key);
  show('config',false);show('home');
  const old=getSession();
- if(old){session=old;try{await refreshRoom()}catch(e){console.warn(e);fail(e)}}
+ if(old){session=old;updateResume();try{await refreshRoom()}catch(e){connectionLost(e);pollFailures++}}
 }
 $('saveConfig').onclick=async()=>{
  const url=$('supabaseUrl').value.trim(),key=$('supabaseKey').value.trim();
@@ -202,7 +212,7 @@ $('draftMode').onchange=()=>{$('modeHelp').textContent=$('draftMode').value==='h
 $('createRoom').onclick=async()=>{
  if(roomBusy)return;roomBusy=true;roomButtons(true,"create");
  try{
- if(session){await refreshRoom();return;}
+ if(session||getSession()){session=session||getSession();paused=false;await refreshRoom();return;}
  if(!$('nickname').value.trim())throw Error('ニックネームを入力してね。');
  const data=await rpc('create_draft_room_mode',{p_nickname:$('nickname').value.trim(),p_max_players:Number($('maxPlayers').value),p_include_graduates:$('draftMode').value==='history'});
  setSession(data);prefetchIdols();await refreshRoom();
@@ -211,23 +221,25 @@ $('createRoom').onclick=async()=>{
 $('joinRoom').onclick=async()=>{
  if(roomBusy)return;roomBusy=true;roomButtons(true,"join");
  try{
- if(session){await refreshRoom();return;}
+ if(session||getSession()){session=session||getSession();paused=false;await refreshRoom();return;}
  if(!$('joinNickname').value.trim())throw Error('ニックネームを入力してね。');
  const data=await rpc('join_draft_room',{p_code:$('roomCode').value.trim().toUpperCase(),p_nickname:$('joinNickname').value.trim()});
  setSession(data);prefetchIdols();await refreshRoom();
  }catch(e){fail(e)}finally{roomBusy=false;roomButtons(false)}
 };
 async function refreshRoom(){
- if(!session)return;
+ if(!session||paused)return;
  const current=session, seq=++refreshSeq;
+ try{
  const data=await rpc('get_draft_room_mode',{p_code:current.code,p_token:current.token});
  let names={}, songs={};
  if(data.status==='finished'){
   try{const rows=await rpc('get_draft_team_info',{p_code:current.code,p_token:current.token});
   names=Object.fromEntries((rows||[]).map(x=>[x.player_id,x.group_name]));songs=Object.fromEntries((rows||[]).map(x=>[x.player_id,x.song_name]));}catch(e){console.warn(e);names=teamNames;songs=teamSongs; if(session===current)$('teamNameStatus').textContent='名前の取得に失敗しました。SQL設定を確認してください。';}
  }
- if(session!==current||seq!==refreshSeq)return;
- teamNames=names;teamSongs=songs;roomState=data;clockOffset=Date.parse(data.server_now)-Date.now();renderRoom();updateTimers();
+ if(session!==current||seq!==refreshSeq||paused)return;
+ connectionRestored();teamNames=names;teamSongs=songs;roomState=data;clockOffset=Date.parse(data.server_now)-Date.now();renderRoom();updateTimers();
+ }catch(e){if(session===current&&seq===refreshSeq&&!paused)connectionLost(e);throw e;}
 }
 function portrait(x,small=false){
  const raw=(idols.find(i=>i.id===x?.id)?.image_url||x?.image_url||'').trim();
@@ -369,7 +381,7 @@ function renderIdols(me){
  const taken=new Set(roomState.players.flatMap(p=>p.team.map(x=>x.id)));
  const list=eligibleIdols().filter(i=>(!g||i.group_name===g)&&matchesColor(i,selectedColor)&&(!q||i.name.toLowerCase().includes(q)||i.group_name.toLowerCase().includes(q)));
  if(!setMarkup('idolList',list.map(i=>`<button class="idol" ${taken.has(i.id)?'disabled':''} data-id="${i.id}" style="${roomState.pending_idol===i.id?'outline:3px solid #FFD600':''}">${portrait(i)}${esc(i.name)}<small>${esc(i.group_name)}${taken.has(i.id)?' · 指名済み':''}</small></button>`).join('')||'<p class="muted">該当するメンバーがいません。</p>'))return;
- $('idolList').querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{if(pickBusy||dialogResolve)return;pickBusy=true;const current=session,round=roomState.round_no,id=b.dataset.id;try{await rpc('select_draft_pick',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});const yes=await gameDialog((idols.find(i=>i.id===id)?.name||b.textContent)+' を指名しますか？\n時間切れ時は選択中のメンバーを自動確定します。','指名確認','指名確定');if(yes&&session===current&&roomState?.round_no===round&&roomState?.status==='playing')await rpc('submit_draft_pick_timed',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});await refreshRoom()}catch(e){fail(e);await refreshRoom()}finally{pickBusy=false}});
+ $('idolList').querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{if(pickBusy||dialogResolve)return;pickBusy=true;const current=session,round=roomState.round_no,id=b.dataset.id;try{await rpc('select_draft_pick',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});const yes=await gameDialog((idols.find(i=>i.id===id)?.name||b.textContent)+' を指名しますか？\n時間切れ時は選択中のメンバーを自動確定します。','指名確認','指名確定');if(yes&&session===current&&roomState?.round_no===round&&roomState?.status==='playing')await rpc('submit_draft_pick_timed',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});await refreshRoom()}catch(e){fail(e);try{await refreshRoom()}catch{}}finally{pickBusy=false}});
 }
 $('idolSearch').oninput=()=>{if(roomState)renderIdols(roomState.players.find(p=>p.id===session.player_id))};
 $('groupFilter').onchange=()=>{if(roomState)renderIdols(roomState.players.find(p=>p.id===session.player_id))};
@@ -417,9 +429,9 @@ function renderResults(){
 }
 async function returnHome(){
  const playing=roomState?.status==='playing';
- const warning=playing?'ホームに戻るとこの端末の参加情報が消えます。元の参加者として復帰できず、他の参加者が指名待ちになる場合があります。戻りますか？':'ホームに戻りますか？ この端末の参加情報が消えます。ルーム自体は削除されません。';
+ const warning=playing?'ホームに戻っても参加情報は保存されます。制限時間は進行します。戻りますか？':'ホームに戻りますか？ 保存した参加情報から復帰できます。';
  if(!await gameDialog(warning,'ホームに戻る','戻る'))return;
- shareCache=null;if($('sharePreview').dataset.url)URL.revokeObjectURL($('sharePreview').dataset.url);$('sharePreview').innerHTML='';delete $('sharePreview').dataset.url;localStorage.removeItem(localKey);session=null;roomState=null;updateTimers();nameRoom=null;nameDirty=false;teamNames={};teamSongs={};$('teamName').value='';$('teamSong').value='';
+ shareCache=null;if($('sharePreview').dataset.url)URL.revokeObjectURL($('sharePreview').dataset.url);$('sharePreview').innerHTML='';delete $('sharePreview').dataset.url;paused=true;refreshSeq++;session=null;roomState=null;connectionRestored();updateResume();updateTimers();nameRoom=null;nameDirty=false;teamNames={};teamSongs={};$('teamName').value='';$('teamSong').value='';
  for(const id of ['room','results','game','allTeams','history','battleArea'])show(id,false);
  selectedColor='';updateColorFilter();
  for(const id of ['roomCode','idolSearch','groupFilter'])$(id).value='';
@@ -432,21 +444,22 @@ $('leaveHome').onclick=returnHome;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let pollFailures=0;
 function pollDelay(){
- if(!session)return 5000;
- if(pollFailures)return Math.min(30000,2500*2**Math.min(pollFailures,4));
+ if(!session||paused)return 5000;
+ if(pollFailures)return Math.min(30000,3000*2**Math.min(pollFailures-1,4));
  if(roomState?.status==='finished')return 30000;
  if(roomState?.status==='waiting')return 5000;
  return 2500;
 }
 function schedulePoll(delay=pollDelay()){clearTimeout(poller);poller=setTimeout(tick,delay+Math.random()*350);}
 async function tick(){
- if(tickBusy||roomBusy||startBusy||!session){schedulePoll();return;}
+ if(tickBusy||roomBusy||startBusy||!session||paused){schedulePoll();return;}
  tickBusy=true;
  try{prefetchIdols();await refreshRoom();pollFailures=0;}
- catch(e){pollFailures++;console.warn(e);}
+ catch(e){pollFailures++;connectionLost(e);}
  finally{tickBusy=false;schedulePoll();}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session&&!tickBusy)schedulePoll(0);});
+window.addEventListener('offline',()=>{if(session&&!paused)connectionLost(new Error('offline'));});
 window.addEventListener('online',()=>{pollFailures=0;if(session&&!tickBusy)schedulePoll(0);});
 (async()=>{if(localStorage.getItem('hd_url')&&localStorage.getItem('hd_key')){ $('supabaseUrl').value=localStorage.getItem('hd_url');$('supabaseKey').value=localStorage.getItem('hd_key');await connect().catch(e=>setConfigMessage(e.message,true));if(sb){schedulePoll();prefetchIdols();}}})();
 const oldConnect=$('saveConfig').onclick;
