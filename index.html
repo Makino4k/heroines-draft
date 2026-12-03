@@ -173,7 +173,7 @@ const localKey='heroines_draft_session_v1';
 localStorage.setItem('hd_url','https://lczrxnfwcnirrqxqdzjc.supabase.co');
 localStorage.setItem('hd_key','sb_publishable_0BtLmPkZ5dwk6jySSGIgug_-FzwdUJp');
 function getSession(){try{return JSON.parse(localStorage.getItem(localKey)||'null')}catch{return null}}
-function setSession(s){session=s;try{localStorage.setItem(localKey,JSON.stringify(s))}catch(e){console.warn(e)}updateResume();}
+function setSession(s){session=s;paused=false;try{localStorage.setItem(localKey,JSON.stringify(s))}catch(e){console.warn(e)}updateResume();}
 let paused=false, reconnecting=false;
 function updateResume(){const saved=session||getSession();show('resumeCard',!!saved);$('resumeCode').textContent=saved?'ルームコード：'+saved.code:'';}
 function connectionLost(e){if(!session||paused)return;reconnecting=true;show('reconnectCard',true);updateResume();$('resumeStatus').textContent='通信を確認しています。自動で再接続します。';console.warn(e);}
@@ -228,7 +228,7 @@ $('createRoom').onclick=async()=>{
  if(!$('nickname').value.trim())throw Error('ニックネームを入力してね。');
  const data=await rpc('create_draft_room_mode',{p_nickname:$('nickname').value.trim(),p_max_players:Number($('maxPlayers').value),p_include_graduates:$('draftMode').value==='history'});
  setSession(data);await refreshRoom();schedulePoll();
- }catch(e){fail(e)}finally{roomBusy=false;roomButtons(false)}
+ }catch(e){fail(e)}finally{roomBusy=false;roomButtons(false);schedulePoll()}
 };
 $('joinRoom').onclick=async()=>{
  if(roomBusy)return;roomBusy=true;roomButtons(true,"join");
@@ -237,7 +237,7 @@ $('joinRoom').onclick=async()=>{
  if(!$('joinNickname').value.trim())throw Error('ニックネームを入力してね。');
  const data=await rpc('join_draft_room',{p_code:$('roomCode').value.trim().toUpperCase(),p_nickname:$('joinNickname').value.trim()});
  setSession(data);await refreshRoom();schedulePoll();
- }catch(e){fail(e)}finally{roomBusy=false;roomButtons(false)}
+ }catch(e){fail(e)}finally{roomBusy=false;roomButtons(false);schedulePoll()}
 };
 async function refreshRoom(){
  if(!allowed()||!session||paused)return;
@@ -250,7 +250,7 @@ async function refreshRoom(){
   names=Object.fromEntries((rows||[]).map(x=>[x.player_id,x.group_name]));songs=Object.fromEntries((rows||[]).map(x=>[x.player_id,x.song_name]));}catch(e){console.warn(e);names=teamNames;songs=teamSongs; if(session===current)$('teamNameStatus').textContent='名前の取得に失敗しました。SQL設定を確認してください。';}
  }
  if(session!==current||seq!==refreshSeq||paused)return;
- connectionRestored();teamNames=names;teamSongs=songs;roomState=data;clockOffset=Date.parse(data.server_now)-Date.now();renderRoom();updateTimers();
+ connectionRestored();teamNames=names;teamSongs=songs;roomState=data;clockOffset=Date.parse(data.server_now)-Date.now();renderRoom();updateTimers();if(!tickBusy)schedulePoll();
  }catch(e){if(session===current&&seq===refreshSeq&&!paused)connectionLost(e);throw e;}
 }
 function portrait(x,small=false){
@@ -448,7 +448,7 @@ async function returnHome(){
  const playing=roomState?.status==='playing';
  const warning=playing?'ホームに戻っても参加情報は保存されます。制限時間は進行します。戻りますか？':'ホームに戻りますか？ 保存した参加情報から復帰できます。';
  if(!await gameDialog(warning,'ホームに戻る','戻る'))return;
- shareCache=null;if($('sharePreview').dataset.url)URL.revokeObjectURL($('sharePreview').dataset.url);$('sharePreview').innerHTML='';delete $('sharePreview').dataset.url;paused=true;refreshSeq++;session=null;roomState=null;connectionRestored();updateResume();updateTimers();nameRoom=null;nameDirty=false;teamNames={};teamSongs={};$('teamName').value='';$('teamSong').value='';
+ clearTimeout(poller);shareCache=null;if($('sharePreview').dataset.url)URL.revokeObjectURL($('sharePreview').dataset.url);$('sharePreview').innerHTML='';delete $('sharePreview').dataset.url;paused=true;refreshSeq++;session=null;roomState=null;connectionRestored();updateResume();updateTimers();nameRoom=null;nameDirty=false;teamNames={};teamSongs={};$('teamName').value='';$('teamSong').value='';
  for(const id of ['room','results','game','allTeams','history','battleArea'])show(id,false);
  selectedColor='';updateColorFilter();
  for(const id of ['roomCode','idolSearch','groupFilter'])$(id).value='';
@@ -464,12 +464,18 @@ function pollDelay(){
  if(!session||paused)return 5000;
  if(pollFailures)return Math.min(30000,3000*2**Math.min(pollFailures-1,4));
  if(roomState?.status==='finished')return 30000;
- if(roomState?.status==='waiting')return 8000;
- return 4000;
+ if(roomState?.status==='waiting')return 12000;
+ if(roomState?.status==='playing'){
+  if((roomState.battles||[]).length)return 1800;
+  const remaining=Date.parse(roomState.pick_deadline)-Date.now()-clockOffset;
+  if(Number.isFinite(remaining)&&remaining<=10000)return 1800;
+  return 6000;
+ }
+ return 6000;
 }
 function schedulePoll(delay=pollDelay()){clearTimeout(poller);if(!allowed()||!session||paused||document.hidden||navigator.onLine===false)return;if(roomState?.status==='finished'&&!reconnecting&&delay!==0)return;poller=setTimeout(tick,delay+Math.random()*350);}
 async function tick(){
- if(document.hidden||navigator.onLine===false)return;if(tickBusy||roomBusy||startBusy||!session||paused){schedulePoll();return;}
+ if(document.hidden||navigator.onLine===false)return;if(tickBusy||roomBusy||startBusy||nameSaving||(pickBusy&&!dialogResolve)||!session||paused){schedulePoll();return;}
  tickBusy=true;
  try{await refreshRoom();pollFailures=0;}
  catch(e){pollFailures++;connectionLost(e);}
