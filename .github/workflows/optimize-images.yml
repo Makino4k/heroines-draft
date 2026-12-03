@@ -1,0 +1,75 @@
+name: Optimize idol images
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: optimize-idol-images
+  cancel-in-progress: false
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==12.0.0
+      - name: Convert registered historical portraits
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, io, uuid, hashlib
+          from pathlib import Path
+          from urllib.request import urlopen, Request
+          from urllib.parse import urlsplit, quote, unquote
+          from PIL import Image, ImageOps
+          roster = Path('idols.json')
+          rows = json.loads(roster.read_text(encoding='utf-8'))
+          base = 'https://heroines-draft.vercel.app/images/optimized/'
+          prefix = '/storage/v1/object/public/idol-images/'
+          pending = []
+          before = after = 0
+          for row in rows:
+              if row['group_name'] not in ('卒業メンバー', '脱退者'):
+                  continue
+              url = row['image_url']
+              if url.startswith(base):
+                  continue
+              u = urlsplit(url)
+              folder = 'Sotsugyou' if row['group_name'] == '卒業メンバー' else 'dattaisya'
+              if u.scheme != 'https' or u.netloc != 'lczrxnfwcnirrqxqdzjc.supabase.co' or not u.path.startswith(prefix + folder + '/'):
+                  raise ValueError(f'Unexpected image URL: {url}')
+              with urlopen(Request(u._replace(path=quote(unquote(u.path), safe='/')).geturl(), headers={'User-Agent':'HeroinesDraftImageOptimizer/1.0'}), timeout=30) as response:
+                  raw = response.read(20_000_001)
+              if len(raw) > 20_000_000:
+                  raise ValueError('Image too large')
+              with Image.open(io.BytesIO(raw)) as im:
+                  im = ImageOps.exif_transpose(im).convert('RGB')
+                  im.thumbnail((600, 600), Image.Resampling.LANCZOS)
+                  out = io.BytesIO()
+                  im.save(out, 'WEBP', quality=82, method=6)
+              blob = out.getvalue()
+              filename = str(uuid.UUID(row['id'])) + '-' + hashlib.sha256(blob).hexdigest()[:12] + '.webp'
+              pending.append((row, filename, blob))
+              before += len(raw)
+              after += len(blob)
+          folder = Path('images/optimized')
+          folder.mkdir(parents=True, exist_ok=True)
+          for row, filename, blob in pending:
+              (folder / filename).write_bytes(blob)
+              row['image_url'] = base + filename
+          if pending:
+              roster.write_text(json.dumps(rows, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
+          print(f'Converted {len(pending)} images: {before:,} -> {after:,} bytes')
+          PY
+      - name: Commit optimized images
+        run: |
+          git add idols.json
+          if [ -d images/optimized ]; then git add images/optimized; fi
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Optimize historical idol portraits'
+          git push origin HEAD
