@@ -53,6 +53,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #fixedTimerLine{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:700}#fixedTimerValue{font-size:23px;font-variant-numeric:tabular-nums;white-space:nowrap}#fixedTimerTrack{height:12px;background:#ffffff40;border-radius:8px;margin-top:6px;overflow:hidden}#fixedTimerFill{height:100%;background:currentColor;border-radius:8px}body.timer-active main{padding-top:120px}
 
 #fixedTimer.battle-alert{background:#a71919;border:2px solid #ffe45c;pointer-events:auto}#fixedTimerJump{margin-top:7px;padding:7px;background:white;color:#a71919;border:0;width:100%;font-weight:700}body.timer-active.battle-active main{padding-top:185px}#battleArea{scroll-margin-top:190px}
+.color-filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.color-chip{display:inline-flex;align-items:center;gap:5px;padding:8px 10px;border:1px solid #fff;background:transparent;color:#fff;font-size:13px}.color-chip[aria-pressed="true"]{background:#fff;color:#222}.color-chip span{width:13px;height:13px;border-radius:50%;border:1px solid #aaa;display:inline-block}
 </style>
 </head>
 <body><div id="fixedTimer" class="hidden" role="timer" aria-label="残り時間"><div id="fixedTimerNotice" class="hidden" style="font-size:19px;font-weight:800;text-align:center;color:#ffe45c"></div><div id="fixedTimerLine"><span id="fixedTimerLabel"></span><span id="fixedTimerValue"></span></div><div id="fixedTimerTrack"><div id="fixedTimerFill"></div></div><button id="fixedTimerJump" class="hidden" type="button">じゃんけん画面へ移動 ↓</button></div><main>
@@ -140,7 +141,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div id="pickTimer" class="notice" style="text-align:center;font-weight:bold;font-size:24px"></div><div class="row"><div><div class="muted">ROUND</div><div class="status" id="roundNo">1</div></div><div><div class="muted">あなたの獲得人数</div><div class="status" id="myCount">0 / 9</div></div></div>
 <div id="gameMessage" class="notice">センターに指名するメンバーを選んでね。</div>
 <div id="battleArea" class="hidden"></div><div id="pickArea"><label>グループで絞り込む</label><select id="groupFilter"><option value="">すべてのグループ</option></select>
-<label>メンバーを検索</label><input id="idolSearch" placeholder="名前で検索">
+<label>メンバーカラーで絞り込む</label><div id="colorFilters" class="color-filters" role="group" aria-label="メンバーカラー"></div><label>メンバーを検索</label><input id="idolSearch" placeholder="名前で検索">
 <div id="idolList" class="idols"></div></div>
 <button id="stopGame" class="secondary hidden">ここで終了する</button>
 </div>
@@ -276,12 +277,24 @@ $('copyRoomCode').onclick=async()=>{
 };
 $('startGame').onclick=async()=>{try{await rpc('start_draft_game',{p_code:session.code,p_token:session.token});await refreshRoom()}catch(e){fail(e)}};
 async function loadIdols(){
- const {data,error}=await sb.from('draft_idols').select('id,name,group_name,image_url').eq('active',true).order('group_name').order('name');
+ const {data,error}=await sb.from('draft_idols').select('id,name,group_name,image_url,member_colors').eq('active',true).order('group_name').order('name');
  if(error)throw error;idols=data||[];
  updateGroupFilter();
 }
 function eligibleIdols(){return idols.filter(i=>roomState?.include_graduates===true||i.group_name!=='卒業メンバー');}
+let selectedColor='';
+const colorOptions=[['赤','#e53935'],['ピンク','#ff86bd'],['オレンジ','#ff9800'],['黄色','#f5d525'],['緑','#27a54a'],['黄緑','#a4d84b'],['青','#2864e8'],['水色','#75d5f5'],['紫','#9853cf'],['白','#fff'],['黒','#222'],['カラー未設定','']];
+function colorsOf(i){return Array.isArray(i.member_colors)?i.member_colors:[];}
+function matchesColor(i,c){return !c||(c==='カラー未設定'?colorsOf(i).length===0:colorsOf(i).includes(c));}
+function updateColorFilter(){
+ const pool=eligibleIdols();
+ const options=[['',''],...colorOptions.filter(([c])=>pool.some(i=>matchesColor(i,c)))];
+ if(!options.some(([c])=>c===selectedColor))selectedColor='';
+ setMarkup('colorFilters',options.map(([c,hex])=>`<button type="button" class="color-chip" data-color="${esc(c)}" aria-pressed="${c===selectedColor}">${hex?`<span style="background:${hex}"></span>`:''}${esc(c||'すべて')}</button>`).join(''));
+}
+$('colorFilters').addEventListener('click',e=>{const b=e.target.closest('button[data-color]');if(!b)return;selectedColor=b.dataset.color;updateColorFilter();if(roomState&&session)renderIdols(roomState.players.find(p=>p.id===session.player_id));});
 function updateGroupFilter(){
+ updateColorFilter();
  const previous=$('groupFilter').value;
  const groups=[...new Set(eligibleIdols().map(x=>x.group_name))];
  if(groups.includes("卒業メンバー")){groups.splice(groups.indexOf("卒業メンバー"),1);groups.push("卒業メンバー");}
@@ -340,7 +353,7 @@ function renderGame(){
 function renderIdols(me){
  const q=$('idolSearch').value.trim().toLowerCase(),g=$('groupFilter').value;
  const taken=new Set(roomState.players.flatMap(p=>p.team.map(x=>x.id)));
- const list=eligibleIdols().filter(i=>(!g||i.group_name===g)&&(!q||i.name.toLowerCase().includes(q)||i.group_name.toLowerCase().includes(q)));
+ const list=eligibleIdols().filter(i=>(!g||i.group_name===g)&&matchesColor(i,selectedColor)&&(!q||i.name.toLowerCase().includes(q)||i.group_name.toLowerCase().includes(q)));
  if(!setMarkup('idolList',list.map(i=>`<button class="idol" ${taken.has(i.id)?'disabled':''} data-id="${i.id}" style="${roomState.pending_idol===i.id?'outline:3px solid #FFD600':''}">${portrait(i)}${esc(i.name)}<small>${esc(i.group_name)}${taken.has(i.id)?' · 指名済み':''}</small></button>`).join('')||'<p class="muted">該当するメンバーがいません。</p>'))return;
  $('idolList').querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{if(pickBusy||dialogResolve)return;pickBusy=true;const current=session,round=roomState.round_no,id=b.dataset.id;try{await rpc('select_draft_pick',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});const yes=await gameDialog((idols.find(i=>i.id===id)?.name||b.textContent)+' を指名しますか？\n時間切れ時は選択中のメンバーを自動確定します。','指名確認','指名確定');if(yes&&session===current&&roomState?.round_no===round&&roomState?.status==='playing')await rpc('submit_draft_pick_timed',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});await refreshRoom()}catch(e){fail(e);await refreshRoom()}finally{pickBusy=false}});
 }
@@ -394,6 +407,7 @@ async function returnHome(){
  if(!await gameDialog(warning,'ホームに戻る','戻る'))return;
  shareCache=null;if($('sharePreview').dataset.url)URL.revokeObjectURL($('sharePreview').dataset.url);$('sharePreview').innerHTML='';delete $('sharePreview').dataset.url;localStorage.removeItem(localKey);session=null;roomState=null;updateTimers();nameRoom=null;nameDirty=false;teamNames={};teamSongs={};$('teamName').value='';$('teamSong').value='';
  for(const id of ['room','results','game','allTeams','history','battleArea'])show(id,false);
+ selectedColor='';updateColorFilter();
  for(const id of ['roomCode','idolSearch','groupFilter'])$(id).value='';
  for(const id of ['players','allTeamsList','historyList','battleArea','idolList','myTeam','resultList']){renderedMarkup.delete($(id));$(id).innerHTML='';}
  delete $('historyList').dataset.key;
