@@ -68,7 +68,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </div>
 
 <section id="maintenanceCard" class="card"><h2>メンテナンス中</h2><p>現在、ゲームの調整を行っています。</p><button id="checkMaintenance" type="button">公開状況を確認</button></section>
-<details id="adminPanel" class="card"><summary>管理者ログイン</summary><form id="adminForm"><label>メールアドレス</label><input id="adminEmail" type="email" autocomplete="username" required><label>パスワード</label><input id="adminPassword" type="password" autocomplete="current-password" required><button type="submit">ログイン</button></form><div id="adminControls" class="hidden"><p id="adminMode"></p><button id="adminToggle" type="button">メンテナンス切り替え</button><button id="adminLogout" type="button">ログアウト</button></div><p id="adminMessage" role="status"></p></details>
 <section id="home" class="hidden">
 <details class="howto"><summary>遊び方 / HOW TO PLAY</summary><div class="card">
 <h2>ヒロインズドラフトの遊び方</h2><p>HEROINESのアイドルを指名して、自分だけのオリジナルアイドルグループを作りましょう！</p>
@@ -161,6 +160,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <p>本サイトは非営利目的で運営しております。掲載素材に関する権利は各権利者に帰属します。</p>
 <p>権利者様からのご指摘があった場合は、速やかに対応いたします。</p>
 </div></footer>
+<details id="adminPanel" class="card"><summary>管理者ログイン</summary><form id="adminForm"><label>メールアドレス</label><input id="adminEmail" type="email" autocomplete="username" required><label>パスワード</label><input id="adminPassword" type="password" autocomplete="current-password" required><button type="submit">ログイン</button></form><div id="adminControls" class="hidden"><p id="adminMode"></p><button id="adminToggle" type="button">メンテナンス切り替え</button><button id="adminLogout" type="button">ログアウト</button></div><p id="adminMessage" role="status"></p></details>
+
 </main>
 <div id="gameDialog" class="hidden" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><div class="dialogPanel"><h2 id="dialogTitle">確認</h2><p id="dialogMessage"></p><button id="dialogOK" class="primary" type="button">確定</button><button id="dialogCancel" type="button">キャンセル</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
