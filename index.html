@@ -278,10 +278,11 @@ $('copyRoomCode').onclick=async()=>{
 $('startGame').onclick=async()=>{try{await rpc('start_draft_game',{p_code:session.code,p_token:session.token});await refreshRoom()}catch(e){fail(e)}};
 async function loadIdols(){
  const {data,error}=await sb.from('draft_idols').select('id,name,group_name,image_url,member_colors').eq('active',true).order('group_name').order('name');
- if(error)throw error;idols=data||[];
+ if(error)throw error;idols=(data||[]).sort((a,b)=>groupRank(a.group_name)-groupRank(b.group_name));
  updateGroupFilter();
 }
-function eligibleIdols(){return idols.filter(i=>roomState?.include_graduates===true||i.group_name!=='卒業メンバー');}
+function groupRank(g){return g==='脱退者'?2:g==='卒業メンバー'?1:0;}
+function eligibleIdols(){return idols.filter(i=>roomState?.include_graduates===true||groupRank(i.group_name)===0);}
 let selectedColor='';
 const colorOptions=[['赤','#e53935'],['ピンク','#ff86bd'],['オレンジ','#ff9800'],['黄色','#f5d525'],['緑','#27a54a'],['黄緑','#a4d84b'],['青','#2864e8'],['水色','#75d5f5'],['紫','#9853cf'],['白','#fff'],['黒','#222'],['カラー未設定','']];
 function colorsOf(i){return Array.isArray(i.member_colors)?i.member_colors:[];}
@@ -297,7 +298,7 @@ function updateGroupFilter(){
  updateColorFilter();
  const previous=$('groupFilter').value;
  const groups=[...new Set(eligibleIdols().map(x=>x.group_name))];
- if(groups.includes("卒業メンバー")){groups.splice(groups.indexOf("卒業メンバー"),1);groups.push("卒業メンバー");}
+
  const filter=$('groupFilter');
  const current=Array.from(filter.options).map(o=>o.value);
  if(JSON.stringify(current)===JSON.stringify(['',...groups]))return;
