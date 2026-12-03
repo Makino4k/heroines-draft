@@ -430,8 +430,25 @@ async function returnHome(){
 $('backHome').onclick=returnHome;
 $('leaveHome').onclick=returnHome;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function tick(){if(tickBusy||roomBusy||startBusy||!session)return;tickBusy=true;try{prefetchIdols();await refreshRoom()}catch(e){console.warn(e)}finally{tickBusy=false}}
-(async()=>{if(localStorage.getItem('hd_url')&&localStorage.getItem('hd_key')){ $('supabaseUrl').value=localStorage.getItem('hd_url');$('supabaseKey').value=localStorage.getItem('hd_key');await connect().catch(e=>setConfigMessage(e.message,true));if(sb){poller=setInterval(tick,2500);prefetchIdols();}}})();
+let pollFailures=0;
+function pollDelay(){
+ if(!session)return 5000;
+ if(pollFailures)return Math.min(30000,2500*2**Math.min(pollFailures,4));
+ if(roomState?.status==='finished')return 30000;
+ if(roomState?.status==='waiting')return 5000;
+ return 2500;
+}
+function schedulePoll(delay=pollDelay()){clearTimeout(poller);poller=setTimeout(tick,delay+Math.random()*350);}
+async function tick(){
+ if(tickBusy||roomBusy||startBusy||!session){schedulePoll();return;}
+ tickBusy=true;
+ try{prefetchIdols();await refreshRoom();pollFailures=0;}
+ catch(e){pollFailures++;console.warn(e);}
+ finally{tickBusy=false;schedulePoll();}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session&&!tickBusy)schedulePoll(0);});
+window.addEventListener('online',()=>{pollFailures=0;if(session&&!tickBusy)schedulePoll(0);});
+(async()=>{if(localStorage.getItem('hd_url')&&localStorage.getItem('hd_key')){ $('supabaseUrl').value=localStorage.getItem('hd_url');$('supabaseKey').value=localStorage.getItem('hd_key');await connect().catch(e=>setConfigMessage(e.message,true));if(sb){schedulePoll();prefetchIdols();}}})();
 const oldConnect=$('saveConfig').onclick;
-$('saveConfig').onclick=async()=>{await oldConnect();if(sb){if(poller)clearInterval(poller);poller=setInterval(tick,2500);prefetchIdols();}};
+$('saveConfig').onclick=async()=>{await oldConnect();if(sb){schedulePoll();prefetchIdols();}};
 </script></body></html>
