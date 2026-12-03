@@ -182,7 +182,7 @@ $('dialogOK').onclick=()=>closeGameDialog(true);$('dialogCancel').onclick=()=>cl
 function fail(e){if(dialogResolve)closeGameDialog(false);void gameDialog(networkError(e)?'通信に失敗しました。接続を確認して、少し待ってから再試行してください。':(e.message||String(e)),'エラー','閉じる',false);}
 let pickBusy=false, roomBusy=false, startBusy=false, tickBusy=false, idolsReady=false, idolsTask=null;
 function networkError(e){return /load failed|failed to fetch|network|timeout|aborterror/i.test(e?.message||String(e));}
-function roomButtons(on){for(const id of ["createRoom","joinRoom"])$(id).disabled=on;}
+function roomButtons(on,action){for(const id of ["createRoom","joinRoom"])$(id).disabled=on;$("createRoom").textContent=on&&action==="create"?"ルーム作成中…":"ルームを作成";$("joinRoom").textContent=on&&action==="join"?"参加中…":"参加する";}
 function setConfigMessage(t,err=false){msg('configMsg',t,err)}
 async function connect(){
  const url=localStorage.getItem('hd_url'), key=localStorage.getItem('hd_key');
@@ -200,23 +200,21 @@ $('saveConfig').onclick=async()=>{
 };
 $('draftMode').onchange=()=>{$('modeHelp').textContent=$('draftMode').value==='history'?'現役・卒業メンバー・脱退者を指名できます。':'現役メンバーのみ指名できます。';};
 $('createRoom').onclick=async()=>{
- if(roomBusy)return;roomBusy=true;roomButtons(true);
+ if(roomBusy)return;roomBusy=true;roomButtons(true,"create");
  try{
  if(session){await refreshRoom();return;}
- await ensureIdols();
  if(!$('nickname').value.trim())throw Error('ニックネームを入力してね。');
  const data=await rpc('create_draft_room_mode',{p_nickname:$('nickname').value.trim(),p_max_players:Number($('maxPlayers').value),p_include_graduates:$('draftMode').value==='history'});
- setSession(data);await refreshRoom();
+ setSession(data);prefetchIdols();await refreshRoom();
  }catch(e){fail(e)}finally{roomBusy=false;roomButtons(false)}
 };
 $('joinRoom').onclick=async()=>{
- if(roomBusy)return;roomBusy=true;roomButtons(true);
+ if(roomBusy)return;roomBusy=true;roomButtons(true,"join");
  try{
  if(session){await refreshRoom();return;}
- await ensureIdols();
  if(!$('joinNickname').value.trim())throw Error('ニックネームを入力してね。');
  const data=await rpc('join_draft_room',{p_code:$('roomCode').value.trim().toUpperCase(),p_nickname:$('joinNickname').value.trim()});
- setSession(data);await refreshRoom();
+ setSession(data);prefetchIdols();await refreshRoom();
  }catch(e){fail(e)}finally{roomBusy=false;roomButtons(false)}
 };
 async function refreshRoom(){
@@ -283,12 +281,13 @@ $('copyRoomCode').onclick=async()=>{
  if(!copied){const t=document.createElement('textarea');t.value=code;t.readOnly=true;t.style.cssText='position:fixed;left:0;top:0;opacity:0;font-size:16px';document.body.appendChild(t);try{t.focus();t.select();t.setSelectionRange(0,code.length);copied=document.execCommand('copy');}catch(e){}finally{t.remove();}}
  $('copyRoomStatus').textContent=copied?'コピーしました！':'コピーできませんでした。コードを長押ししてコピーしてね。';
 };
-$('startGame').onclick=async()=>{if(startBusy||!session||roomState?.status!=='waiting')return;startBusy=true;$('startGame').disabled=true;try{await ensureIdols();await rpc('start_draft_game',{p_code:session.code,p_token:session.token});await refreshRoom()}catch(e){try{await refreshRoom()}catch{}if(roomState?.status!=='playing')fail(e)}finally{startBusy=false;$('startGame').disabled=false}};
+$('startGame').onclick=async()=>{if(startBusy||!session||roomState?.status!=='waiting')return;startBusy=true;$('startGame').disabled=true;$('startGame').textContent='ドラフト開始準備中…';try{await ensureIdols();await rpc('start_draft_game',{p_code:session.code,p_token:session.token});await refreshRoom()}catch(e){try{await refreshRoom()}catch{}if(roomState?.status!=='playing')fail(e)}finally{startBusy=false;$('startGame').disabled=false;$('startGame').textContent='ドラフト開始'}};
 async function ensureIdols(){
  if(idolsReady)return;
  if(!idolsTask)idolsTask=(async()=>{try{await loadIdols();idolsReady=true;}catch(e){if(!networkError(e))throw e;await new Promise(r=>setTimeout(r,1000));await loadIdols();idolsReady=true;}finally{idolsTask=null;}})();
  return idolsTask;
 }
+function prefetchIdols(){if(!idolsReady&&!idolsTask)void ensureIdols().then(()=>{if(session&&roomState)renderRoom();}).catch(e=>console.warn(e));}
 async function loadIdols(){
  const {data,error}=await sb.from('draft_idols').select('id,name,group_name,image_url,member_colors').eq('active',true).order('group_name').order('name');
  if(error)throw error;idols=(data||[]).sort((a,b)=>groupRank(a.group_name)-groupRank(b.group_name));
@@ -365,6 +364,7 @@ function renderGame(){
  renderIdols(me);
 }
 function renderIdols(me){
+ if(!idolsReady){setMarkup('idolList','<p class="muted">メンバーデータを取得中です…</p>');return;}
  const q=$('idolSearch').value.trim().toLowerCase(),g=$('groupFilter').value;
  const taken=new Set(roomState.players.flatMap(p=>p.team.map(x=>x.id)));
  const list=eligibleIdols().filter(i=>(!g||i.group_name===g)&&matchesColor(i,selectedColor)&&(!q||i.name.toLowerCase().includes(q)||i.group_name.toLowerCase().includes(q)));
@@ -430,8 +430,8 @@ async function returnHome(){
 $('backHome').onclick=returnHome;
 $('leaveHome').onclick=returnHome;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function tick(){if(tickBusy||roomBusy||startBusy||!session)return;tickBusy=true;try{await ensureIdols();await refreshRoom()}catch(e){console.warn(e)}finally{tickBusy=false}}
-(async()=>{if(localStorage.getItem('hd_url')&&localStorage.getItem('hd_key')){ $('supabaseUrl').value=localStorage.getItem('hd_url');$('supabaseKey').value=localStorage.getItem('hd_key');await connect().catch(e=>setConfigMessage(e.message,true));if(sb){poller=setInterval(tick,2500);try{await ensureIdols();if(roomState)renderRoom()}catch(e){console.warn(e)}}}})();
+async function tick(){if(tickBusy||roomBusy||startBusy||!session)return;tickBusy=true;try{prefetchIdols();await refreshRoom()}catch(e){console.warn(e)}finally{tickBusy=false}}
+(async()=>{if(localStorage.getItem('hd_url')&&localStorage.getItem('hd_key')){ $('supabaseUrl').value=localStorage.getItem('hd_url');$('supabaseKey').value=localStorage.getItem('hd_key');await connect().catch(e=>setConfigMessage(e.message,true));if(sb){poller=setInterval(tick,2500);prefetchIdols();}}})();
 const oldConnect=$('saveConfig').onclick;
-$('saveConfig').onclick=async()=>{await oldConnect();if(sb){try{await ensureIdols();if(poller)clearInterval(poller);poller=setInterval(tick,2500)}catch(e){fail(e)}}};
+$('saveConfig').onclick=async()=>{await oldConnect();if(sb){if(poller)clearInterval(poller);poller=setInterval(tick,2500);prefetchIdols();}};
 </script></body></html>
