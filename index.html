@@ -149,7 +149,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </div>
 <div class="card"><h2>現在の獲得メンバー</h2><div id="myTeam" class="muted">まだ獲得メンバーはいません。</div></div>
 </div>
-<div id="results" class="card hidden"><h2>ドラフト結果</h2><div id="nameEditor"><label for="teamName">あなたのグループ名（任意・30文字まで）</label><input id="teamName" maxlength="30" placeholder="未入力でも画像保存・シェアできます"><label for="teamSong">歌わせたい曲（任意・100文字まで）</label><input id="teamSong" maxlength="100" placeholder="曲名・アーティスト名を入力"><button id="saveTeamName" class="primary">グループ情報を保存</button><p id="teamNameStatus" class="muted" aria-live="polite"></p></div><div id="resultList"></div><button id="shareX" class="primary" style="width:100%;margin-top:14px;background:#111;color:white">𝕏 で結果をシェア</button><button id="saveShareImage" class="secondary" style="width:100%;margin-top:8px">結果画像を保存</button><div id="sharePreview" style="margin-top:8px"></div><button id="copyShare" class="secondary" style="width:100%;margin-top:8px">投稿文をコピー</button><p id="shareStatus" class="muted" aria-live="polite"></p><button id="backHome" class="secondary" style="width:100%;margin-top:14px">トップへ戻る</button></div>
+<div id="results" class="card hidden"><h2>ドラフト結果</h2><div id="nameEditor"><label for="teamName">あなたのグループ名（任意・30文字まで）</label><input id="teamName" maxlength="30" placeholder="未入力でも画像保存・シェアできます"><label for="teamSong">歌わせたい曲（任意・100文字まで）</label><input id="teamSong" maxlength="100" placeholder="曲名・アーティスト名を入力"><button id="saveTeamName" class="primary">グループ情報を保存</button><p id="teamNameStatus" class="muted" aria-live="polite"></p></div><button id="refreshResults" class="secondary" style="width:100%;margin-top:8px">全員の結果を更新</button><div id="resultList"></div><button id="shareX" class="primary" style="width:100%;margin-top:14px;background:#111;color:white">𝕏 で結果をシェア</button><button id="saveShareImage" class="secondary" style="width:100%;margin-top:8px">結果画像を保存</button><div id="sharePreview" style="margin-top:8px"></div><button id="copyShare" class="secondary" style="width:100%;margin-top:8px">投稿文をコピー</button><p id="shareStatus" class="muted" aria-live="polite"></p><button id="backHome" class="secondary" style="width:100%;margin-top:14px">トップへ戻る</button></div>
 </section>
 <footer>HEROINES IDOL DRAFT · Online prototype
 <div style="margin:20px auto 0;padding:16px 12px;border-top:1px solid rgba(255,255,255,.45);text-align:left;font-size:12px;line-height:1.8;color:#fff;max-width:680px;overflow-wrap:anywhere">
@@ -215,7 +215,7 @@ $('createRoom').onclick=async()=>{
  if(session||getSession()){session=session||getSession();paused=false;await refreshRoom();return;}
  if(!$('nickname').value.trim())throw Error('ニックネームを入力してね。');
  const data=await rpc('create_draft_room_mode',{p_nickname:$('nickname').value.trim(),p_max_players:Number($('maxPlayers').value),p_include_graduates:$('draftMode').value==='history'});
- setSession(data);prefetchIdols();await refreshRoom();
+ setSession(data);await refreshRoom();schedulePoll();
  }catch(e){fail(e)}finally{roomBusy=false;roomButtons(false)}
 };
 $('joinRoom').onclick=async()=>{
@@ -224,7 +224,7 @@ $('joinRoom').onclick=async()=>{
  if(session||getSession()){session=session||getSession();paused=false;await refreshRoom();return;}
  if(!$('joinNickname').value.trim())throw Error('ニックネームを入力してね。');
  const data=await rpc('join_draft_room',{p_code:$('roomCode').value.trim().toUpperCase(),p_nickname:$('joinNickname').value.trim()});
- setSession(data);prefetchIdols();await refreshRoom();
+ setSession(data);await refreshRoom();schedulePoll();
  }catch(e){fail(e)}finally{roomBusy=false;roomButtons(false)}
 };
 async function refreshRoom(){
@@ -246,7 +246,7 @@ function portrait(x,small=false){
  const cls='portrait'+(small?' small':'');
  const fallback=`<span class="${cls} photo-placeholder" aria-label="写真未登録">♙</span>`;
  if(!/^https:\//i.test(raw))return fallback;
- return `<img class="${cls}" src="${esc(raw)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.style.display='grid'"><span class="${cls} photo-placeholder" style="display:none" aria-label="写真なし">♙</span>`;
+ return `<img class="${cls}" src="${esc(raw)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.style.display='grid'"><span class="${cls} photo-placeholder" style="display:none" aria-label="写真なし">♙</span>`;
 }
 function memberLine(x,i){const center=i===0;return `<div class="memberline${center?' center-member':''}">${portrait(x,true)}<span class="center-member-text">${center?'<span class="center-member-label">★ センター</span><br>':''}${esc(x.name)}<small> (${esc(x.group_name)})</small></span></div>`;}
 const renderedMarkup=new WeakMap();
@@ -283,7 +283,7 @@ function renderRoom(){
  show('game',r.status==='playing');
  show('results',r.status==='finished');
  renderOverview(r);
- if(r.status==='playing')renderGame();
+ if(r.status==='playing'){prefetchIdols();renderGame();}
  if(r.status==='finished')renderResults();
 }
 $('copyRoomCode').onclick=async()=>{
@@ -375,12 +375,15 @@ function renderGame(){
  msg('gameMessage',submitted?'指名を受け付けたよ！ほかの参加者の指名を待っています。':(Number(r.logical_round??r.round_no)===1?'センターに指名するメンバーを選んでね。':'指名するメンバーを選んでね。'));
  renderIdols(me);
 }
+let idolPageSize=24, idolFilterKey="";
 function renderIdols(me){
  if(!idolsReady){setMarkup('idolList','<p class="muted">メンバーデータを取得中です…</p>');return;}
  const q=$('idolSearch').value.trim().toLowerCase(),g=$('groupFilter').value;
  const taken=new Set(roomState.players.flatMap(p=>p.team.map(x=>x.id)));
  const list=eligibleIdols().filter(i=>(!g||i.group_name===g)&&matchesColor(i,selectedColor)&&(!q||i.name.toLowerCase().includes(q)||i.group_name.toLowerCase().includes(q)));
- if(!setMarkup('idolList',list.map(i=>`<button class="idol" ${taken.has(i.id)?'disabled':''} data-id="${i.id}" style="${roomState.pending_idol===i.id?'outline:3px solid #FFD600':''}">${portrait(i)}${esc(i.name)}<small>${esc(i.group_name)}${taken.has(i.id)?' · 指名済み':''}</small></button>`).join('')||'<p class="muted">該当するメンバーがいません。</p>'))return;
+ const filterKey=JSON.stringify([q,g,selectedColor,session?.code]);if(filterKey!==idolFilterKey){idolFilterKey=filterKey;idolPageSize=24;}
+ if(!setMarkup('idolList',list.slice(0,idolPageSize).map(i=>`<button class="idol" ${taken.has(i.id)?'disabled':''} data-id="${i.id}" style="${roomState.pending_idol===i.id?'outline:3px solid #FFD600':''}">${portrait(i)}${esc(i.name)}<small>${esc(i.group_name)}${taken.has(i.id)?' · 指名済み':''}</small></button>`).join('')+(list.length>idolPageSize?'<button type="button" id="moreIdols" class="secondary" style="grid-column:1/-1">さらに24人表示</button>':'')||'<p class="muted">該当するメンバーがいません。</p>'))return;
+ if($('moreIdols'))$('moreIdols').onclick=()=>{idolPageSize+=24;renderIdols(me)};
  $('idolList').querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{if(pickBusy||dialogResolve)return;pickBusy=true;const current=session,round=roomState.round_no,id=b.dataset.id;try{await rpc('select_draft_pick',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});const yes=await gameDialog((idols.find(i=>i.id===id)?.name||b.textContent)+' を指名しますか？\n時間切れ時は選択中のメンバーを自動確定します。','指名確認','指名確定');if(yes&&session===current&&roomState?.round_no===round&&roomState?.status==='playing')await rpc('submit_draft_pick_timed',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});await refreshRoom()}catch(e){fail(e);try{await refreshRoom()}catch{}}finally{pickBusy=false}});
 }
 $('idolSearch').oninput=()=>{if(roomState)renderIdols(roomState.players.find(p=>p.id===session.player_id))};
@@ -422,6 +425,7 @@ function previewShare(file){const el=$('sharePreview');if(el.dataset.url)URL.rev
 $('shareX').onclick=async()=>{try{const snap=shareSnapshot();if(shareCache?.key!==JSON.stringify(snap)){const data=await prepareShare();previewShare(data.file);$('shareStatus').textContent='画像が完成しました。もう一度シェアを押して、共有先からXを選んでね。';return;}const {file,text}=shareCache;if(navigator.canShare?.({files:[file]})&&navigator.share){await navigator.share({files:[file],text});$('shareStatus').textContent='共有先で投稿内容を確認してね。';}else{previewShare(file);$('shareStatus').textContent='画像を保存し、Xの投稿画面で手動添付してね。';window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');}}catch(e){if(e.name!=='AbortError')$('shareStatus').textContent=e.message;}};
 $('saveShareImage').onclick=async()=>{try{const {file}=await prepareShare();const url=previewShare(file);const a=document.createElement('a');a.href=url;a.download=file.name;a.click();$('shareStatus').textContent='画像を保存できない場合は、表示された画像を長押しして保存してね。';}catch(e){$('shareStatus').textContent=e.message;}};
 $('copyShare').onclick=async()=>{try{const text=shareText();await navigator.clipboard.writeText(text);$('shareStatus').textContent='投稿文をコピーしました！';}catch(e){$('shareStatus').textContent=e.message;}};
+$('refreshResults').onclick=async()=>{if(!session||tickBusy)return;const b=$('refreshResults');b.disabled=true;try{await refreshRoom()}catch(e){fail(e)}finally{b.disabled=false}};
 function renderResults(){
  if(nameRoom!==session.code){nameRoom=session.code;nameDirty=false;$('teamNameStatus').textContent='';$('shareStatus').textContent='';}
  if(!nameDirty&&!nameSaving){$('teamName').value=teamNames[session.player_id]||'';$('teamSong').value=teamSongs[session.player_id]||'';}
@@ -450,18 +454,18 @@ function pollDelay(){
  if(roomState?.status==='waiting')return 5000;
  return 2500;
 }
-function schedulePoll(delay=pollDelay()){clearTimeout(poller);poller=setTimeout(tick,delay+Math.random()*350);}
+function schedulePoll(delay=pollDelay()){clearTimeout(poller);if(!session||paused||document.hidden||navigator.onLine===false)return;if(roomState?.status==='finished'&&!reconnecting&&delay!==0)return;poller=setTimeout(tick,delay+Math.random()*350);}
 async function tick(){
- if(tickBusy||roomBusy||startBusy||!session||paused){schedulePoll();return;}
+ if(document.hidden||navigator.onLine===false)return;if(tickBusy||roomBusy||startBusy||!session||paused){schedulePoll();return;}
  tickBusy=true;
- try{prefetchIdols();await refreshRoom();pollFailures=0;}
+ try{await refreshRoom();pollFailures=0;}
  catch(e){pollFailures++;connectionLost(e);}
  finally{tickBusy=false;schedulePoll();}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session&&!tickBusy)schedulePoll(0);});
-window.addEventListener('offline',()=>{if(session&&!paused)connectionLost(new Error('offline'));});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(poller);else if(session&&!tickBusy)schedulePoll(0);});
+window.addEventListener('offline',()=>{clearTimeout(poller);if(session&&!paused)connectionLost(new Error('offline'));});
 window.addEventListener('online',()=>{pollFailures=0;if(session&&!tickBusy)schedulePoll(0);});
-(async()=>{if(localStorage.getItem('hd_url')&&localStorage.getItem('hd_key')){ $('supabaseUrl').value=localStorage.getItem('hd_url');$('supabaseKey').value=localStorage.getItem('hd_key');await connect().catch(e=>setConfigMessage(e.message,true));if(sb){schedulePoll();prefetchIdols();}}})();
+(async()=>{if(localStorage.getItem('hd_url')&&localStorage.getItem('hd_key')){ $('supabaseUrl').value=localStorage.getItem('hd_url');$('supabaseKey').value=localStorage.getItem('hd_key');await connect().catch(e=>setConfigMessage(e.message,true));if(sb){schedulePoll();}}})();
 const oldConnect=$('saveConfig').onclick;
-$('saveConfig').onclick=async()=>{await oldConnect();if(sb){schedulePoll();prefetchIdols();}};
+$('saveConfig').onclick=async()=>{await oldConnect();if(sb){schedulePoll();}};
 </script></body></html>
