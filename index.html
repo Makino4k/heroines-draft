@@ -71,7 +71,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <details class="howto"><summary>遊び方 / HOW TO PLAY</summary><div class="card">
 <h2>ヒロインズドラフトの遊び方</h2><p>HEROINESのアイドルを指名して、自分だけのオリジナルアイドルグループを作りましょう！</p>
 <ol>
-<li><strong>ルームの作成・参加</strong>ニックネーム、参加人数（1〜9人）、ドラフト対象を設定してルームを作成します。現役ヒロインズアイドルでは現役メンバーのみ、歴代ヒロインズアイドルでは現役・卒業メンバーを指名できます。友達にルームコードを共有し、全員が揃ったらドラフトを開始します。1人でも遊べます。</li>
+<li><strong>ルームの作成・参加</strong>ニックネーム、参加人数（1〜9人）、ドラフト対象を設定してルームを作成します。現役ヒロインズアイドルでは現役メンバーのみ、歴代ヒロインズアイドルでは現役・卒業メンバー・脱退者を指名できます。友達にルームコードを共有し、全員が揃ったらドラフトを開始します。1人でも遊べます。</li>
 <li><strong>好きなアイドルを指名</strong>各巡でグループに加入させたいアイドルを1人選択します。指名は参加者全員が同時に行います。</li>
 <li><strong>第1巡はセンター指名</strong>第1巡では、グループのセンターにしたいアイドルを指名します。最初に獲得したアイドルがグループのセンターになります。</li>
 <li><strong>指名が被ったらじゃんけん</strong>同じアイドルを複数人が指名した場合は、じゃんけんで獲得者を決定します。負けた人は、同じ巡で別のアイドルを再指名します。再指名でも競合した場合は、再度じゃんけんを行います。対象者全員の指名が終了すると、次の巡へ進みます。</li>
@@ -119,7 +119,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <details class="howto hidden" id="roomHowto"><summary>遊び方 / HOW TO PLAY</summary><div class="card">
 <h2>ヒロインズドラフトの遊び方</h2><p>HEROINESのアイドルを指名して、自分だけのオリジナルアイドルグループを作りましょう！</p>
 <ol>
-<li><strong>ルームの作成・参加</strong>ニックネーム、参加人数（1〜9人）、ドラフト対象を設定してルームを作成します。現役ヒロインズアイドルでは現役メンバーのみ、歴代ヒロインズアイドルでは現役・卒業メンバーを指名できます。友達にルームコードを共有し、全員が揃ったらドラフトを開始します。1人でも遊べます。</li>
+<li><strong>ルームの作成・参加</strong>ニックネーム、参加人数（1〜9人）、ドラフト対象を設定してルームを作成します。現役ヒロインズアイドルでは現役メンバーのみ、歴代ヒロインズアイドルでは現役・卒業メンバー・脱退者を指名できます。友達にルームコードを共有し、全員が揃ったらドラフトを開始します。1人でも遊べます。</li>
 <li><strong>好きなアイドルを指名</strong>各巡でグループに加入させたいアイドルを1人選択します。指名は参加者全員が同時に行います。</li>
 <li><strong>第1巡はセンター指名</strong>第1巡では、グループのセンターにしたいアイドルを指名します。最初に獲得したアイドルがグループのセンターになります。</li>
 <li><strong>指名が被ったらじゃんけん</strong>同じアイドルを複数人が指名した場合は、じゃんけんで獲得者を決定します。負けた人は、同じ巡で別のアイドルを再指名します。再指名でも競合した場合は、再度じゃんけんを行います。対象者全員の指名が終了すると、次の巡へ進みます。</li>
@@ -196,7 +196,7 @@ $('saveConfig').onclick=async()=>{
  localStorage.setItem('hd_url',url);localStorage.setItem('hd_key',key);
  try{await connect()}catch(e){setConfigMessage(e.message,true)}
 };
-$('draftMode').onchange=()=>{$('modeHelp').textContent=$('draftMode').value==='history'?'現役・卒業メンバーを指名できます。':'現役メンバーのみ指名できます。';};
+$('draftMode').onchange=()=>{$('modeHelp').textContent=$('draftMode').value==='history'?'現役・卒業メンバー・脱退者を指名できます。':'現役メンバーのみ指名できます。';};
 $('createRoom').onclick=async()=>{
  try{
  if(!$('nickname').value.trim())throw Error('ニックネームを入力してね。');
