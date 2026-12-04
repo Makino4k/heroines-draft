@@ -109,7 +109,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <label for="joinNickname">ルーム参加者のニックネーム</label><input id="joinNickname" maxlength="18" placeholder="例：Uya">
 <label>ルームコード</label><input id="roomCode" maxlength="6" placeholder="例：7KB8OK" style="text-transform:uppercase">
 <button id="joinRoom" class="primary">参加する</button>
-</div>
+</div><div class="card hidden" id="randomCard"><h2>ランダムマッチ（β版）</h2><p>4人固定・現役メンバー限定</p><label for="randomNick">ニックネーム</label><input id="randomNick" maxlength="18" placeholder="例：Uya"><button class="primary" id="randomStart">マッチング開始</button><div class="notice hidden" id="randomWait"><strong id="randomCount">対戦相手を探しています…</strong><p id="randomTime"></p><button id="randomCancel">キャンセル</button></div><p class="muted">※試験運用中は4人対戦・現役メンバー限定です。4人揃い次第、自動開始します。マッチングに時間がかかる場合があります。</p></div>
 </section>
 
 <section id="room" class="hidden">
@@ -165,7 +165,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <p>本サイトは非営利目的で運営しております。掲載素材に関する権利は各権利者に帰属します。</p>
 <p>権利者様からのご指摘があった場合は、速やかに対応いたします。</p>
 </div></footer>
-<details id="adminPanel" class="card"><summary>管理者ログイン</summary><form id="adminForm"><label>メールアドレス</label><input id="adminEmail" type="email" autocomplete="username" required><label>パスワード</label><input id="adminPassword" type="password" autocomplete="current-password" required><button type="submit">ログイン</button></form><div id="adminControls" class="hidden"><p id="adminMode"></p><section id="adminStats" style="margin:16px 0;padding:14px;background:#a51f63;border-radius:14px"><h3>現在の利用状況</h3><div style="text-align:center;padding:12px"><small>現在のプレイ人数（目安）</small><div style="font-size:32px;font-weight:bold" id="statsPlayers">—</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><small>稼働中のルーム</small><div style="font-size:22px;font-weight:bold" id="statsActive">—</div></div><div><small>参加者待機中</small><div style="font-size:22px;font-weight:bold" id="statsWaiting">—</div></div><div><small>ドラフト進行中</small><div style="font-size:22px;font-weight:bold" id="statsPlaying">—</div></div><div><small>終了済みルーム</small><div style="font-size:22px;font-weight:bold" id="statsFinished">—</div></div></div><p id="statsTime" role="status" style="font-size:12px">未取得</p><button id="statsRefresh" type="button" style="background:#000;color:#fff;width:100%">最新情報に更新</button><p style="font-size:12px">待機中・進行中の参加登録数です。放置中の参加者や重複参加を含みます。</p><div id="healthPanel" style="border-top:1px solid #ffffff80;margin-top:16px;padding-top:14px"><h3>システム動作状況</h3><div id="healthDb" class="health-line">データベース接続：未確認</div><div id="healthGame" class="health-line">ゲームAPI（公開状態取得）：未確認</div><div id="healthIdols" class="health-line">アイドルデータ：未確認</div><div id="healthImage" class="health-line">画像取得（代表1枚）：未確認</div><p id="healthTime" role="status" aria-live="polite" style="font-size:12px">未確認</p><button id="healthRefresh" type="button" style="background:#000;color:#fff;width:100%">動作状況を確認する</button><p style="font-size:12px">読み取り専用の簡易確認です。無料枠の消費率や実際の指名処理は対象外です。</p></div></section><button id="adminToggle" type="button">メンテナンス切り替え</button><button id="adminLogout" type="button">ログアウト</button></div><p id="adminMessage" role="status"></p></details>
+<details id="adminPanel" class="card"><summary>管理者ログイン</summary><form id="adminForm"><label>メールアドレス</label><input id="adminEmail" type="email" autocomplete="username" required><label>パスワード</label><input id="adminPassword" type="password" autocomplete="current-password" required><button type="submit">ログイン</button></form><div id="adminControls" class="hidden"><p id="adminMode"></p><section id="adminStats" style="margin:16px 0;padding:14px;background:#a51f63;border-radius:14px"><h3>現在の利用状況</h3><div style="text-align:center;padding:12px"><small>現在のプレイ人数（目安）</small><div style="font-size:32px;font-weight:bold" id="statsPlayers">—</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><small>稼働中のルーム</small><div style="font-size:22px;font-weight:bold" id="statsActive">—</div></div><div><small>参加者待機中</small><div style="font-size:22px;font-weight:bold" id="statsWaiting">—</div></div><div><small>ドラフト進行中</small><div style="font-size:22px;font-weight:bold" id="statsPlaying">—</div></div><div><small>終了済みルーム</small><div style="font-size:22px;font-weight:bold" id="statsFinished">—</div></div></div><p id="statsTime" role="status" style="font-size:12px">未取得</p><button id="statsRefresh" type="button" style="background:#000;color:#fff;width:100%">最新情報に更新</button><p style="font-size:12px">待機中・進行中の参加登録数です。放置中の参加者や重複参加を含みます。</p><div id="healthPanel" style="border-top:1px solid #ffffff80;margin-top:16px;padding-top:14px"><h3>システム動作状況</h3><div id="healthDb" class="health-line">データベース接続：未確認</div><div id="healthGame" class="health-line">ゲームAPI（公開状態取得）：未確認</div><div id="healthIdols" class="health-line">アイドルデータ：未確認</div><div id="healthImage" class="health-line">画像取得（代表1枚）：未確認</div><p id="healthTime" role="status" aria-live="polite" style="font-size:12px">未確認</p><button id="healthRefresh" type="button" style="background:#000;color:#fff;width:100%">動作状況を確認する</button><p style="font-size:12px">読み取り専用の簡易確認です。無料枠の消費率や実際の指名処理は対象外です。</p></div></section><button id="randomAdmin" type="button">ランダムマッチ：確認中</button><button id="adminToggle" type="button">メンテナンス切り替え</button><button id="adminLogout" type="button">ログアウト</button></div><p id="adminMessage" role="status"></p></details>
 
 </main>
 <div id="roundEffect" class="hidden" role="status" aria-live="polite"><div id="roundEffectPanel"><div id="roundEffectEn"></div><div id="roundEffectTitle"></div><div id="roundEffectSub"></div></div></div>
@@ -214,7 +214,7 @@ document.addEventListener('visibilitychange',syncStats);
 
 function allowed(){return accessReady&&(!maintenance||admin);}
 function blockGame(){clearTimeout(poller);paused=true;refreshSeq++;session=null;roomState=null;connectionRestored();updateTimers();if(dialogResolve)closeGameDialog(false);for(const id of ['home','room','results','game','allTeams','history','battleArea'])show(id,false);show('maintenanceCard');}
-function applyAccess(){syncStats();show('adminForm',!admin);show('adminControls',admin);$('adminMode').textContent=maintenance?'メンテナンス中（管理者のみ）':'通常公開中';$('adminToggle').textContent=maintenance?'一般公開を再開する':'メンテナンスを開始する';if(!allowed())blockGame();else{show('maintenanceCard',false);if(!session)show('home');}}
+function applyAccess(){void randomAccess();syncStats();show('adminForm',!admin);show('adminControls',admin);$('adminMode').textContent=maintenance?'メンテナンス中（管理者のみ）':'通常公開中';$('adminToggle').textContent=maintenance?'一般公開を再開する':'メンテナンスを開始する';if(!allowed())blockGame();else{show('maintenanceCard',false);if(!session)show('home');}}
 async function checkAccess(){if(accessBusy)return;accessBusy=true;try{const {data:{session:authSession},error:ae}=await sb.auth.getSession();if(ae)throw ae;admin=false;if(authSession){const {data,error}=await sb.rpc('is_draft_admin');if(error)throw error;admin=data===true;}const {data,error}=await sb.rpc('get_draft_maintenance');if(error)throw error;maintenance=data!==false;accessReady=true;applyAccess();$('adminMessage').textContent='';}catch(e){accessReady=false;admin=false;applyAccess();$('adminMessage').textContent='接続確認に失敗しました。時間をおいて再試行してください。';}finally{accessBusy=false;}}
 async function rpc(name,args){if(!allowed())throw Error('ただいまメンテナンス中です');const {data,error}=await sb.rpc(name,args);if(error){if(error.code==='42501'&&/メンテナンス/.test(error.message)){maintenance=true;admin=false;applyAccess();}throw error;}if(!allowed())throw Error('ただいまメンテナンス中です');return data;}
 $('checkMaintenance').onclick=()=>checkAccess();
@@ -251,7 +251,7 @@ $('saveConfig').onclick=async()=>{
 };
 $('draftMode').onchange=()=>{$('modeHelp').textContent=$('draftMode').value==='history'?'現役・卒業メンバー・脱退者を指名できます。':'現役メンバーのみ指名できます。';};
 $('createRoom').onclick=async()=>{
- if(roomBusy)return;roomBusy=true;roomButtons(true,"create");
+ if(roomBusy||randomTicket)return;roomBusy=true;roomButtons(true,"create");
  try{
 
  clearTimeout(poller);paused=true;refreshSeq++;session=null;roomState=null;connectionRestored();updateResume();updateTimers();
@@ -260,7 +260,7 @@ $('createRoom').onclick=async()=>{
  }catch(e){fail(e)}finally{roomBusy=false;roomButtons(false);schedulePoll()}
 };
 $('joinRoom').onclick=async()=>{
- if(roomBusy)return;roomBusy=true;roomButtons(true,"join");
+ if(roomBusy||randomTicket)return;roomBusy=true;roomButtons(true,"join");
  try{
 
  if(!$('roomCode').value.trim())throw Error('ルームコードを入力してね。');
@@ -536,7 +536,17 @@ async function tick(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(poller);else if(session&&!tickBusy)schedulePoll(0);});
 window.addEventListener('offline',()=>{clearTimeout(poller);if(session&&!paused)connectionLost(new Error('offline'));});
 window.addEventListener('online',()=>{pollFailures=0;if(session&&!tickBusy)schedulePoll(0);});
-(async()=>{if(localStorage.getItem('hd_url')&&localStorage.getItem('hd_key')){ $('supabaseUrl').value=localStorage.getItem('hd_url');$('supabaseKey').value=localStorage.getItem('hd_key');await connect().catch(e=>setConfigMessage(e.message,true));if(sb){schedulePoll();}}})();
+
+let randomTicket=null,randomTimer=null,randomBusy=false,randomSince=0,randomEnabled=false;
+async function randomAccess(){if(!allowed()){show('randomCard',false);return;}try{const {data,error}=await sb.rpc('get_draft_random_enabled');if(error)throw error;randomEnabled=data===true;show('randomCard',randomEnabled||!!randomTicket);$('randomAdmin').textContent='ランダムマッチ：'+(randomEnabled?'ON（停止する）':'OFF（有効にする）');}catch(e){show('randomCard',false);$('randomAdmin').textContent='ランダムマッチ：未設定';}}
+$('randomAdmin').onclick=async()=>{if(!admin)return;try{await rpc('set_draft_random_enabled',{p_enabled:!randomEnabled});await randomAccess();}catch(e){fail(e);}};
+function randomReset(){clearTimeout(randomTimer);randomTicket=null;sessionStorage.removeItem('hd_random_ticket');show('randomWait',false);$('randomStart').disabled=false;$('randomNick').disabled=false;roomButtons(false);void randomAccess();}
+async function randomStep(cancel=false){if(!randomTicket||randomBusy)return;randomBusy=true;clearTimeout(randomTimer);$('randomCancel').disabled=true;try{const d=await rpc('draft_random_match',{p_ticket:randomTicket,p_nickname:$('randomNick').value.trim()||'Uya',p_cancel:cancel});if(d.state==='matched'){randomReset();clearTimeout(poller);refreshSeq++;roomState=null;setSession(d.session);await refreshRoom();schedulePoll();}else if(d.state==='waiting'){$('randomCount').textContent='対戦相手を探しています… '+d.count+' / 4人';}else{randomReset();}}catch(e){$('randomCount').textContent='通信確認中… 再試行します';}finally{randomBusy=false;$('randomCancel').disabled=false;if(randomTicket)randomTimer=setTimeout(()=>randomStep(),5000);}}
+function randomBegin(ticket){randomTicket=ticket;sessionStorage.setItem('hd_random_ticket',ticket);randomSince=Date.now();show('randomWait');$('randomStart').disabled=true;$('randomNick').disabled=true;roomButtons(true);void randomStep();}
+$('randomStart').onclick=()=>{if(randomTicket||roomBusy||!randomEnabled)return;randomBegin(crypto.randomUUID());};$('randomCancel').onclick=()=>randomStep(true);
+setInterval(()=>{if(randomTicket){const t=Math.floor((Date.now()-randomSince)/1000);$('randomTime').textContent='待機時間：'+Math.floor(t/60)+'分 '+t%60+'秒';}},1000);
+
+(async()=>{if(localStorage.getItem('hd_url')&&localStorage.getItem('hd_key')){ $('supabaseUrl').value=localStorage.getItem('hd_url');$('supabaseKey').value=localStorage.getItem('hd_key');await connect().catch(e=>setConfigMessage(e.message,true));if(sb){schedulePoll();const ticket=sessionStorage.getItem('hd_random_ticket');if(ticket&&allowed()&&!session)randomBegin(ticket);}}})();
 const oldConnect=$('saveConfig').onclick;
 $('saveConfig').onclick=async()=>{await oldConnect();if(sb){schedulePoll();}};
 </script></body></html>
