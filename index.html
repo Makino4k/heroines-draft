@@ -77,6 +77,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .howto.random-rules-toggle > summary{background:#a51f63;color:#fff}
 /* Consistent rule panels in home and all room modes. */
 .howto > summary,.howto > .card,.howto > #randomRules{background:#a51f63;color:#fff}
+
+/* Match sharing buttons to the how-to controls. */
+#copyRoomCode,#shareRoomRecruit,#shareRandomRecruit{background:#a51f63;color:#fff}
 </style>
 </head>
 <body><div id="fixedTimer" class="hidden" role="timer" aria-label="残り時間"><div id="fixedTimerNotice" class="hidden" style="font-size:19px;font-weight:800;text-align:center;color:#ffe45c"></div><div id="fixedTimerLine"><span id="fixedTimerLabel"></span><span id="fixedTimerValue"></span></div><div id="fixedTimerTrack"><div id="fixedTimerFill"></div></div><button id="fixedTimerJump" class="hidden" type="button">じゃんけん画面へ移動 ↓</button></div><main>
@@ -129,7 +132,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <label for="joinNickname">ルーム参加者のニックネーム</label><input id="joinNickname" maxlength="18" placeholder="例：Uya">
 <label>ルームコード</label><input id="roomCode" maxlength="6" placeholder="例：7KB8OK" style="text-transform:uppercase">
 <button id="joinRoom" class="primary">参加する</button>
-</div><div class="card hidden" id="randomCard"><h2>ランダムマッチ</h2><p>2〜9人対戦・現役メンバー限定</p><p style="font-size:12px;line-height:1.6;margin-top:-6px;color:#fff">※2026年11月末時点のHEROINES所属メンバーに準拠</p><label for="randomNick">ニックネーム</label><input id="randomNick" maxlength="18" placeholder="例：Uya"><button class="primary" id="randomStart">マッチング開始</button><div class="notice hidden" id="randomWait"><strong id="randomCount">対戦相手を探しています…</strong><p id="randomTime"></p><p id="randomReadyStatus"></p><button class="primary hidden" id="randomReady">現在の人数でスタートに同意</button><button id="randomCancel">キャンセル</button></div><details class="howto random-rules-toggle" style="margin:16px 0 0"><summary>ランダムマッチのルール</summary><div id="randomRules" class="notice" style="margin-top:12px;line-height:1.7;overflow-wrap:anywhere">
+</div><div class="card hidden" id="randomCard"><h2>ランダムマッチ</h2><p>2〜9人対戦・現役メンバー限定</p><p style="font-size:12px;line-height:1.6;margin-top:-6px;color:#fff">※2026年11月末時点のHEROINES所属メンバーに準拠</p><label for="randomNick">ニックネーム</label><input id="randomNick" maxlength="18" placeholder="例：Uya"><button class="primary" id="randomStart">マッチング開始</button><div class="notice hidden" id="randomWait"><strong id="randomCount">対戦相手を探しています…</strong><p id="randomTime"></p><p id="randomReadyStatus"></p><button class="primary hidden" id="randomReady">現在の人数でスタートに同意</button><button type="button" class="primary" id="shareRandomRecruit" style="margin-top:8px;margin-bottom:8px">𝕏 ランダムマッチの参加者を募集</button><button id="randomCancel">キャンセル</button></div><details class="howto random-rules-toggle" style="margin:16px 0 0"><summary>ランダムマッチのルール</summary><div id="randomRules" class="notice" style="margin-top:12px;line-height:1.7;overflow-wrap:anywhere">
 <h2 style="margin:0 0 10px">ランダムマッチのルール</h2>
 <strong>マッチング条件</strong>
 <ul style="padding-left:1.4em;margin:6px 0 14px"><li>2〜9人対戦・現役メンバー限定</li><li>2人：双方の同意で開始</li><li>3〜8人：半数以上の同意で開始</li><li>9人：自動開始</li><li>開始条件を満たすと、同意していない参加者も含めて開始します。</li></ul>
@@ -144,7 +147,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <button id="leaveHome" class="secondary" style="width:100%">← ホームに戻る</button>
 <div class="card">
 <div class="muted">ルームコード</div><div class="code-row"><div class="bigcode" id="roomCodeDisplay"></div><button type="button" class="secondary" id="copyRoomCode">コピー</button></div><div id="copyRoomStatus" class="copy-status" role="status" aria-live="polite"></div>
-<p class="muted">このコードを友達に送って参加してもらおう。</p>
+<button type="button" class="primary hidden" id="shareRoomRecruit" style="margin-top:8px">𝕏 ルームコードを投稿する</button><p class="muted">このコードを友達に送って参加してもらおう。</p>
 <p id="roomMode" style="font-weight:bold"></p>
 <div id="reconnectCard" class="notice hidden" role="status" aria-live="polite"><strong>通信が一時的に切断されました</strong><p>自動で再接続しています。獲得済みメンバーはサーバーに保持されます。制限時間は進行します。</p><button id="retryRoom" type="button" class="secondary">今すぐ再接続</button></div>
 <div id="roomStatus" class="notice">参加者を待っています。</div>
@@ -349,6 +352,7 @@ function renderOverview(r){
 function renderRoom(){
  const r=roomState;show('home',false);show('room');
  $('roomCodeDisplay').textContent=r.code;
+ show('shareRoomRecruit',r.status==='waiting'&&!r.is_random_match || r.status==='waiting'&&r.league_mode==='shuffle');
  $('roomMode').textContent='ドラフト対象：'+(draftModeLabels[r.draft_mode]||draftModeLabels[r.include_graduates?'history':'current']);
  updateGroupFilter();
  setMarkup('players',(r.players||[]).map(p=>`<div class="player"><strong>${esc(p.nickname)}</strong><span class="pill">${p.forced_retired?'強制リタイア':p.is_done?(p.team.length>=9?'9人獲得・指名終了':'✓ 指名ストップ · '+p.team.length+'/9人'):p.missed_rounds===1?'未指名警告 · '+p.team.length+'/9人':p.team.length+'/9人'}</span></div>`).join(''));
@@ -367,6 +371,9 @@ function renderRoom(){
  if(r.status==='playing'){prefetchIdols();renderGame();}
  if(r.status==='finished')renderResults();
 }
+function openRecruitPost(text){window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');}
+$('shareRoomRecruit').onclick=()=>{if(roomState?.status!=='waiting')return;const code=$('roomCodeDisplay').textContent.trim();if(!code)return;openRecruitPost(`HEROINES IDOL DRAFT\n\nドラフト対戦の参加者募集中！\n\n🎮 ルームコード：${code}\n\n一緒にオリジナルのアイドルグループを作ろう！\n\nhttps://heroines-draft.vercel.app/\n\n#ヒロインズドラフト`);};
+$('shareRandomRecruit').onclick=()=>{if(!randomTicket)return;openRecruitPost('HEROINES IDOL DRAFT\n\nランダムマッチの参加者募集中！\n\n現在マッチング待機中です！\n一緒にドラフト対戦しませんか？\n\nhttps://heroines-draft.vercel.app/\n\n#ヒロインズドラフト');};
 $('copyRoomCode').onclick=async()=>{
  const code=$('roomCodeDisplay').textContent.trim();if(!code)return;
  let copied=false;
