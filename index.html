@@ -109,7 +109,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <label for="joinNickname">ルーム参加者のニックネーム</label><input id="joinNickname" maxlength="18" placeholder="例：Uya">
 <label>ルームコード</label><input id="roomCode" maxlength="6" placeholder="例：7KB8OK" style="text-transform:uppercase">
 <button id="joinRoom" class="primary">参加する</button>
-</div><div class="card hidden" id="randomCard"><h2>ランダムマッチ（β版）</h2><p>4人固定・現役メンバー限定</p><label for="randomNick">ニックネーム</label><input id="randomNick" maxlength="18" placeholder="例：Uya"><button class="primary" id="randomStart">マッチング開始</button><div class="notice hidden" id="randomWait"><strong id="randomCount">対戦相手を探しています…</strong><p id="randomTime"></p><button id="randomCancel">キャンセル</button></div><p class="muted">※試験運用中は4人対戦・現役メンバー限定です。4人揃い次第、自動開始します。マッチングに時間がかかる場合があります。</p></div>
+</div><div class="card hidden" id="randomCard"><h2>ランダムマッチ（β版）</h2><p>4人固定・現役メンバー限定</p><label for="randomNick">ニックネーム</label><input id="randomNick" maxlength="18" placeholder="例：Uya"><button class="primary" id="randomStart">マッチング開始</button><div class="notice hidden" id="randomWait"><strong id="randomCount">対戦相手を探しています…</strong><p id="randomTime"></p><button id="randomCancel">キャンセル</button></div><p class="muted">※試験運用中は4人対戦・現役メンバー限定です。4人揃い次第、自動開始します。マッチングに時間がかかる場合があります。<br>※2巡連続でメンバーの指名がなかった場合、強制リタイアとなります。</p></div>
 </section>
 
 <section id="room" class="hidden">
@@ -146,7 +146,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div id="game" class="hidden">
 <div class="card">
 <div id="pickTimer" class="notice" style="text-align:center;font-weight:bold;font-size:24px"></div><div class="row"><div><div class="muted">ROUND</div><div class="status" id="roundNo">1</div></div><div><div class="muted">あなたの獲得人数</div><div class="status" id="myCount">0 / 9</div></div></div>
-<div id="gameMessage" class="notice">センターに指名するメンバーを選んでね。</div>
+<div id="retireNotice" class="notice" style="color:#a52a20;font-weight:bold" hidden></div><div id="gameMessage" class="notice">センターに指名するメンバーを選んでね。</div>
 <div id="battleArea" class="hidden"></div><div id="pickArea"><label>グループで絞り込む</label><select id="groupFilter"><option value="">すべてのグループ</option></select>
 <label>メンバーカラーで絞り込む</label><div id="colorFilters" class="color-filters" role="group" aria-label="メンバーカラー"></div><label>メンバーを検索</label><input id="idolSearch" placeholder="名前で検索">
 <div id="idolList" class="idols"></div></div>
@@ -316,7 +316,7 @@ function renderRoom(){
  $('roomCodeDisplay').textContent=r.code;
  $('roomMode').textContent='ドラフト対象：'+(r.include_graduates?'歴代ヒロインズアイドル':'現役ヒロインズアイドル');
  updateGroupFilter();
- setMarkup('players',(r.players||[]).map(p=>`<div class="player"><strong>${esc(p.nickname)}</strong><span class="pill">${p.is_done?'終了':p.team.length+'/9人'}</span></div>`).join(''));
+ setMarkup('players',(r.players||[]).map(p=>`<div class="player"><strong>${esc(p.nickname)}</strong><span class="pill">${p.forced_retired?'強制リタイア':p.is_done?'終了':p.missed_rounds===1?'未指名警告 · '+p.team.length+'/9人':p.team.length+'/9人'}</span></div>`).join(''));
  const isHost=session.player_id===r.host_player_id;
  show('hostControls',isHost&&r.status==='waiting');
  $('startGame').disabled=startBusy||(r.players||[]).length<1;
@@ -425,6 +425,9 @@ function renderGame(){
  if(!me)return;
  $('roundNo').textContent=`第${r.logical_round??r.round_no}巡${r.retry_no===1?' 再指名':r.retry_no===2?' 再々指名':r.retry_no>2?' 再指名'+r.retry_no+'回目':''}`;$('myCount').textContent=me.team.length+' / 9';
  setMarkup('myTeam',me.team.length?me.team.map(memberLine).join(''):'まだ獲得メンバーはいません。');
+ const notice=$('retireNotice');
+ notice.hidden=!me.forced_retired&&!(r.is_random_match&&me.missed_rounds===1&&!me.is_done);
+ notice.textContent=me.forced_retired?'2巡連続で指名がなかったため、強制リタイアとなりました。':'前巡で指名がありませんでした。次の巡も未指名の場合は強制リタイアとなります。';
  renderBattles(r);
  if((r.battles||[]).length){show('pickArea',false);show('stopGame',false);msg('gameMessage','競合のじゃんけん中！');return;}
  const submitted=(r.submitted_player_ids||[]).includes(me.id);
@@ -489,7 +492,7 @@ $('refreshResults').onclick=async()=>{if(!session||tickBusy)return;const b=$('re
 function renderResults(){
  if(nameRoom!==session.code){nameRoom=session.code;nameDirty=false;$('teamNameStatus').textContent='';$('shareStatus').textContent='';}
  if(!nameDirty&&!nameSaving){$('teamName').value=teamNames[session.player_id]||'';$('teamSong').value=teamSongs[session.player_id]||'';}
- const resultRow=p=>`<div class="resultrow"><div><strong>${esc(teamNames[p.id]||"グループ名未設定")}</strong><div class="muted">${esc(p.nickname)}</div>${teamSongs[p.id]?`<div style="overflow-wrap:anywhere;margin:6px 0">🎵 歌わせたい曲：${esc(teamSongs[p.id])}</div>`:''}<div class="muted">${p.team.map(memberLine).join('')||'獲得なし'}</div></div><strong>${p.team.length}人</strong></div>`;
+ const resultRow=p=>`<div class="resultrow"><div><strong>${esc(teamNames[p.id]||"グループ名未設定")}</strong><div class="muted">${esc(p.nickname)}${p.forced_retired?' · 強制リタイア':''}</div>${teamSongs[p.id]?`<div style="overflow-wrap:anywhere;margin:6px 0">🎵 歌わせたい曲：${esc(teamSongs[p.id])}</div>`:''}<div class="muted">${p.team.map(memberLine).join('')||'獲得なし'}</div></div><strong>${p.team.length}人</strong></div>`;
  const mine=roomState.players.filter(p=>p.id===session.player_id);
  const others=roomState.players.filter(p=>p.id!==session.player_id);
  setMarkup('resultList',mine.map(resultRow).join(''));
