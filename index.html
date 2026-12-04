@@ -99,7 +99,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <li><strong>ドラフト終了</strong>全員の指名が終了すると、オリジナルアイドルグループが完成します。好きなグループ名や歌わせたい曲を設定したり、結果画像を保存したり、Xでシェアしたりできます。</li>
 </ol>
 <h3>制限時間について</h3>
-<p><strong>指名・再指名の制限時間：通常120秒／ランダムマッチ60秒</strong></p>
+<p><strong>指名・再指名の制限時間：通常120秒／SHUFFLE DRAFT（ランダムマッチ含む）60秒</strong></p>
 <ul><li>時間切れの時点でアイドルを選択している場合は、自動で指名が確定します。</li><li>アイドルを選択していない場合は、その巡の指名がスキップされます。</li><li>残り時間が10秒になると、タイマーが黄色に変わります。</li></ul>
 <p><strong>じゃんけんの制限時間：10秒</strong></p>
 <ul><li>時間切れの時点で手を選択していない場合は、グー・チョキ・パーのいずれかがランダムで選ばれます。</li><li>あいこの場合は、制限時間を10秒にリセットし、再度じゃんけんを行います。</li></ul>
@@ -114,7 +114,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div><label>参加人数</label><select id="maxPlayers"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
 </div>
 <label for="draftMode">ドラフト対象</label>
-<select id="draftMode"><option value="current" selected>現役ヒロインズアイドル</option><option value="history">歴代ヒロインズアイドル</option><option value="league1">リーグ1(殿堂入り、リーグ1所属)</option><option value="league2">リーグ2(リーグ2所属、リーグ未所属)</option></select>
+<select id="draftMode"><option value="current" selected>現役ヒロインズアイドル</option><option value="history">歴代ヒロインズアイドル</option><option value="league1">リーグ1(殿堂入り、リーグ1所属)</option><option value="league2">リーグ2(リーグ2所属、リーグ未所属)</option><option value="shuffle">SHUFFLE DRAFT</option></select>
 <p id="modeHelp" class="muted">現役メンバーのみ指名できます。</p>
 <button id="createRoom" class="primary">ルームを作成</button>
 <div class="notice">ルーム作成後、表示されるコードを友達に共有してね。</div>
@@ -124,14 +124,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <label for="joinNickname">ルーム参加者のニックネーム</label><input id="joinNickname" maxlength="18" placeholder="例：Uya">
 <label>ルームコード</label><input id="roomCode" maxlength="6" placeholder="例：7KB8OK" style="text-transform:uppercase">
 <button id="joinRoom" class="primary">参加する</button>
-</div><div class="card hidden" id="randomCard"><h2>ランダムマッチ（β版）</h2><p>2〜9人対戦・現役メンバー限定</p><label for="randomNick">ニックネーム</label><input id="randomNick" maxlength="18" placeholder="例：Uya"><button class="primary" id="randomStart">マッチング開始</button><div class="notice hidden" id="randomWait"><strong id="randomCount">対戦相手を探しています…</strong><p id="randomTime"></p><p id="randomReadyStatus"></p><button class="primary hidden" id="randomReady">現在の人数でスタートに同意</button><button id="randomCancel">キャンセル</button></div><div id="randomRules" class="notice" style="margin-top:16px;line-height:1.7;overflow-wrap:anywhere">
-<h3 style="margin:0 0 10px">ランダムマッチのルール</h3>
+</div><div class="card hidden" id="randomCard"><h2>ランダムマッチ</h2><p>2〜9人対戦・現役メンバー限定</p><label for="randomNick">ニックネーム</label><input id="randomNick" maxlength="18" placeholder="例：Uya"><button class="primary" id="randomStart">マッチング開始</button><div class="notice hidden" id="randomWait"><strong id="randomCount">対戦相手を探しています…</strong><p id="randomTime"></p><p id="randomReadyStatus"></p><button class="primary hidden" id="randomReady">現在の人数でスタートに同意</button><button id="randomCancel">キャンセル</button></div><div id="randomRules" class="notice" style="margin-top:16px;line-height:1.7;overflow-wrap:anywhere">
+<h3 style="margin:0 0 10px">ランダムマッチのルール / SHUFFLE DRAFT</h3>
 <strong>マッチング条件</strong>
 <ul style="padding-left:1.4em;margin:6px 0 14px"><li>2〜9人対戦・現役メンバー限定</li><li>2人：双方の同意で開始</li><li>3〜8人：半数以上の同意で開始</li><li>9人：自動開始</li><li>開始条件を満たすと、同意していない参加者も含めて開始します。</li></ul>
 <strong>巡目ごとの指名対象</strong><div style="margin:8px 0 14px"><div style="padding:10px 0;border-bottom:1px solid #ffffff55"><strong>第1巡：センター指名</strong><div class="league-round-grid"><div class="league-metal gold">殿堂入り</div><div class="league-metal silver">リーグ1</div><div class="league-metal bronze">リーグ2</div><div class="league-metal iron">リーグ未所属</div></div></div><div style="padding:10px 0;border-bottom:1px solid #ffffff55"><strong>第2巡：リーグ1限定</strong><div class="league-round-grid single"><div class="league-metal silver">リーグ1</div></div>※殿堂入りは対象外</div><div style="padding:10px 0;border-bottom:1px solid #ffffff55"><strong>第3巡：リーグ2・リーグ未所属</strong><div class="league-round-grid"><div class="league-metal bronze">リーグ2</div><div class="league-metal iron">リーグ未所属</div></div></div><div style="padding:10px 0;border-bottom:1px solid #ffffff55"><strong>第4〜8巡：カラー抽選</strong><p>全4カテゴリーの現役メンバーを対象に、毎巡2色を抽選します。</p><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center"><div style="font-size:12px;font-weight:700"><span style="display:block;width:30px;height:30px;border-radius:50%;background:#e53935;border:2px solid white;margin:0 auto 3px"></span>赤</div><div style="font-size:12px;font-weight:700"><span style="display:block;width:30px;height:30px;border-radius:50%;background:#f58ab9;border:2px solid white;margin:0 auto 3px"></span>ピンク</div><div style="font-size:12px;font-weight:700"><span style="display:block;width:30px;height:30px;border-radius:50%;background:#ff941f;border:2px solid white;margin:0 auto 3px"></span>オレンジ</div><div style="font-size:12px;font-weight:700"><span style="display:block;width:30px;height:30px;border-radius:50%;background:#f4d52c;border:2px solid white;margin:0 auto 3px"></span>黄色</div><div style="font-size:12px;font-weight:700"><span style="display:block;width:30px;height:30px;border-radius:50%;background:#269b52;border:2px solid white;margin:0 auto 3px"></span>緑</div><div style="font-size:12px;font-weight:700"><span style="display:block;width:30px;height:30px;border-radius:50%;background:#a4cf38;border:2px solid white;margin:0 auto 3px"></span>黄緑</div><div style="font-size:12px;font-weight:700"><span style="display:block;width:30px;height:30px;border-radius:50%;background:#2865d8;border:2px solid white;margin:0 auto 3px"></span>青</div><div style="font-size:12px;font-weight:700"><span style="display:block;width:30px;height:30px;border-radius:50%;background:#65c9ee;border:2px solid white;margin:0 auto 3px"></span>水色</div><div style="font-size:12px;font-weight:700"><span style="display:block;width:30px;height:30px;border-radius:50%;background:#914dc3;border:2px solid white;margin:0 auto 3px"></span>紫</div><div style="font-size:12px;font-weight:700"><span style="display:block;width:30px;height:30px;border-radius:50%;background:#fff;border:2px solid white;margin:0 auto 3px"></span>白</div><div style="font-size:12px;font-weight:700"><span style="display:block;width:30px;height:30px;border-radius:50%;background:#999;border:2px solid white;margin:0 auto 3px"></span>カラー未設定</div></div><ul style="padding-left:1.4em"><li>第4巡：11色から2色抽選</li><li>第5巡：9色から2色抽選</li><li>第6巡：7色から2色抽選</li><li>第7巡：5色から2色抽選</li><li>第8巡：3色から2色抽選</li></ul><p>抽選済みの色は以降の抽選から除外します。再指名時も同じ色が対象です。</p><p>※上記の色数は毎巡抽選が成立した場合です。指名可能な候補が不足し、条件を満たす組み合わせがない場合は全4カテゴリーから指名できます。その巡は色を消費しません。</p></div><div style="padding:10px 0;border-bottom:1px solid #ffffff55"><strong>第9巡以降：全カテゴリー解放</strong><div class="league-round-grid"><div class="league-metal gold">殿堂入り</div><div class="league-metal silver">リーグ1</div><div class="league-metal bronze">リーグ2</div><div class="league-metal iron">リーグ未所属</div></div></div></div>
 <strong>指名・制限時間</strong>
 <ul style="padding-left:1.4em;margin:6px 0 14px"><li>1巡目はセンター指名</li><li>指名・再指名は60秒、じゃんけんは10秒</li><li>指名が被った場合はじゃんけんで決定し、負けた人は同じ巡の対象から再指名</li><li>2人以上獲得すると指名終了可能（最大9人）</li><li>2巡連続で指名がなかった場合は強制リタイア。獲得済みのメンバーは保持されます。</li></ul>
-<p style="margin:0;font-size:12px">※試験運用中のため、マッチングに時間がかかる場合があります。</p>
+<p style="margin:0;font-size:12px">※マッチングに時間がかかる場合があります。</p>
 </div></div>
 </section>
 
@@ -157,7 +157,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <li><strong>ドラフト終了</strong>全員の指名が終了すると、オリジナルアイドルグループが完成します。好きなグループ名や歌わせたい曲を設定したり、結果画像を保存したり、Xでシェアしたりできます。</li>
 </ol>
 <h3>制限時間について</h3>
-<p><strong>指名・再指名の制限時間：通常120秒／ランダムマッチ60秒</strong></p>
+<p><strong>指名・再指名の制限時間：通常120秒／SHUFFLE DRAFT（ランダムマッチ含む）60秒</strong></p>
 <ul><li>時間切れの時点でアイドルを選択している場合は、自動で指名が確定します。</li><li>アイドルを選択していない場合は、その巡の指名がスキップされます。</li><li>残り時間が10秒になると、タイマーが黄色に変わります。</li></ul>
 <p><strong>じゃんけんの制限時間：10秒</strong></p>
 <ul><li>時間切れの時点で手を選択していない場合は、グー・チョキ・パーのいずれかがランダムで選ばれます。</li><li>あいこの場合は、制限時間を10秒にリセットし、再度じゃんけんを行います。</li></ul>
@@ -272,8 +272,8 @@ $('saveConfig').onclick=async()=>{
  localStorage.setItem('hd_url',url);localStorage.setItem('hd_key',key);
  try{await connect()}catch(e){setConfigMessage(e.message,true)}
 };
-const draftModeLabels={current:'現役ヒロインズアイドル',history:'歴代ヒロインズアイドル',league1:'リーグ1(殿堂入り、リーグ1所属)',league2:'リーグ2(リーグ2所属、リーグ未所属)',random_rounds:'ランダムマッチ（リーグ・カラー抽選制）'};
-$('draftMode').onchange=()=>{$('modeHelp').textContent=({history:'現役・卒業メンバー・脱退者を指名できます。',league1:'殿堂入り・リーグ1の現役メンバーを指名できます。',league2:'リーグ2・リーグ未所属の現役メンバーを指名できます。'})[$('draftMode').value]||'現役メンバーのみ指名できます。';};
+const draftModeLabels={current:'現役ヒロインズアイドル',history:'歴代ヒロインズアイドル',league1:'リーグ1(殿堂入り、リーグ1所属)',league2:'リーグ2(リーグ2所属、リーグ未所属)',random_rounds:'SHUFFLE DRAFT'};
+$('draftMode').onchange=()=>{$('modeHelp').textContent=({history:'現役・卒業メンバー・脱退者を指名できます。',league1:'殿堂入り・リーグ1の現役メンバーを指名できます。',league2:'リーグ2・リーグ未所属の現役メンバーを指名できます。',shuffle:'ランダムマッチと同じ巡目別指名・カラー抽選ルールで遊べます。指名60秒、2巡連続未指名で強制リタイア。'})[$('draftMode').value]||'現役メンバーのみ指名できます。';};
 $('createRoom').onclick=async()=>{
  if(roomBusy||randomTicket)return;roomBusy=true;roomButtons(true,"create");
  try{
