@@ -76,7 +76,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <details class="howto"><summary>遊び方 / HOW TO PLAY</summary><div class="card">
 <h2>ヒロインズドラフトの遊び方</h2><p>HEROINESのアイドルを指名して、自分だけのオリジナルアイドルグループを作りましょう！</p>
 <ol>
-<li><strong>ルームの作成・参加</strong>ニックネーム、参加人数（1〜9人）、ドラフト対象を設定してルームを作成します。現役ヒロインズアイドルでは現役メンバーのみ、歴代ヒロインズアイドルでは現役・卒業メンバー・脱退者を指名できます。友達にルームコードを共有し、全員が揃ったらドラフトを開始します。1人でも遊べます。</li>
+<li><strong>ルームの作成・参加</strong>ニックネーム、参加人数（1〜9人）、ドラフト対象を設定してルームを作成します。現役ヒロインズアイドルでは現役メンバーのみ、歴代ヒロインズアイドルでは現役・卒業メンバー・脱退者を指名できます。リーグ1・リーグ2では各対象グループの現役メンバーを指名できます。友達にルームコードを共有し、全員が揃ったらドラフトを開始します。1人でも遊べます。</li>
 <li><strong>好きなアイドルを指名</strong>各巡でグループに加入させたいアイドルを1人選択します。指名は参加者全員が同時に行います。</li>
 <li><strong>第1巡はセンター指名</strong>第1巡では、グループのセンターにしたいアイドルを指名します。最初に獲得したアイドルがグループのセンターになります。</li>
 <li><strong>指名が被ったらじゃんけん</strong>同じアイドルを複数人が指名した場合は、じゃんけんで獲得者を決定します。負けた人は、同じ巡で別のアイドルを再指名します。再指名でも競合した場合は、再度じゃんけんを行います。対象者全員の指名が終了すると、次の巡へ進みます。</li>
@@ -99,7 +99,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div><label>参加人数</label><select id="maxPlayers"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
 </div>
 <label for="draftMode">ドラフト対象</label>
-<select id="draftMode"><option value="current" selected>現役ヒロインズアイドル</option><option value="history">歴代ヒロインズアイドル</option></select>
+<select id="draftMode"><option value="current" selected>現役ヒロインズアイドル</option><option value="history">歴代ヒロインズアイドル</option><option value="league1">リーグ1</option><option value="league2">リーグ2</option></select>
 <p id="modeHelp" class="muted">現役メンバーのみ指名できます。</p>
 <button id="createRoom" class="primary">ルームを作成</button>
 <div class="notice">ルーム作成後、表示されるコードを友達に共有してね。</div>
@@ -126,7 +126,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <details class="howto hidden" id="roomHowto"><summary>遊び方 / HOW TO PLAY</summary><div class="card">
 <h2>ヒロインズドラフトの遊び方</h2><p>HEROINESのアイドルを指名して、自分だけのオリジナルアイドルグループを作りましょう！</p>
 <ol>
-<li><strong>ルームの作成・参加</strong>ニックネーム、参加人数（1〜9人）、ドラフト対象を設定してルームを作成します。現役ヒロインズアイドルでは現役メンバーのみ、歴代ヒロインズアイドルでは現役・卒業メンバー・脱退者を指名できます。友達にルームコードを共有し、全員が揃ったらドラフトを開始します。1人でも遊べます。</li>
+<li><strong>ルームの作成・参加</strong>ニックネーム、参加人数（1〜9人）、ドラフト対象を設定してルームを作成します。現役ヒロインズアイドルでは現役メンバーのみ、歴代ヒロインズアイドルでは現役・卒業メンバー・脱退者を指名できます。リーグ1・リーグ2では各対象グループの現役メンバーを指名できます。友達にルームコードを共有し、全員が揃ったらドラフトを開始します。1人でも遊べます。</li>
 <li><strong>好きなアイドルを指名</strong>各巡でグループに加入させたいアイドルを1人選択します。指名は参加者全員が同時に行います。</li>
 <li><strong>第1巡はセンター指名</strong>第1巡では、グループのセンターにしたいアイドルを指名します。最初に獲得したアイドルがグループのセンターになります。</li>
 <li><strong>指名が被ったらじゃんけん</strong>同じアイドルを複数人が指名した場合は、じゃんけんで獲得者を決定します。負けた人は、同じ巡で別のアイドルを再指名します。再指名でも競合した場合は、再度じゃんけんを行います。対象者全員の指名が終了すると、次の巡へ進みます。</li>
@@ -249,13 +249,14 @@ $('saveConfig').onclick=async()=>{
  localStorage.setItem('hd_url',url);localStorage.setItem('hd_key',key);
  try{await connect()}catch(e){setConfigMessage(e.message,true)}
 };
-$('draftMode').onchange=()=>{$('modeHelp').textContent=$('draftMode').value==='history'?'現役・卒業メンバー・脱退者を指名できます。':'現役メンバーのみ指名できます。';};
+const draftModeLabels={current:'現役ヒロインズアイドル',history:'歴代ヒロインズアイドル',league1:'リーグ1',league2:'リーグ2'};
+$('draftMode').onchange=()=>{$('modeHelp').textContent=({history:'現役・卒業メンバー・脱退者を指名できます。',league1:'リーグ1対象グループの現役メンバーを指名できます。',league2:'リーグ2対象グループの現役メンバーを指名できます。'})[$('draftMode').value]||'現役メンバーのみ指名できます。';};
 $('createRoom').onclick=async()=>{
  if(roomBusy||randomTicket)return;roomBusy=true;roomButtons(true,"create");
  try{
 
  clearTimeout(poller);paused=true;refreshSeq++;session=null;roomState=null;connectionRestored();updateResume();updateTimers();
- const data=await rpc('create_draft_room_mode',{p_nickname:$('nickname').value.trim()||'Uya',p_max_players:Number($('maxPlayers').value),p_include_graduates:$('draftMode').value==='history'});
+ const data=await rpc('create_draft_room_category',{p_nickname:$('nickname').value.trim()||'Uya',p_max_players:Number($('maxPlayers').value),p_mode:$('draftMode').value});
  setSession(data);await refreshRoom();schedulePoll();
  }catch(e){fail(e)}finally{roomBusy=false;roomButtons(false);schedulePoll()}
 };
@@ -314,7 +315,7 @@ function renderOverview(r){
 function renderRoom(){
  const r=roomState;show('home',false);show('room');
  $('roomCodeDisplay').textContent=r.code;
- $('roomMode').textContent='ドラフト対象：'+(r.include_graduates?'歴代ヒロインズアイドル':'現役ヒロインズアイドル');
+ $('roomMode').textContent='ドラフト対象：'+(draftModeLabels[r.draft_mode]||draftModeLabels[r.include_graduates?'history':'current']);
  updateGroupFilter();
  setMarkup('players',(r.players||[]).map(p=>`<div class="player"><strong>${esc(p.nickname)}</strong><span class="pill">${p.forced_retired?'強制リタイア':p.is_done?(p.team.length>=9?'9人獲得・指名終了':'✓ 指名ストップ · '+p.team.length+'/9人'):p.missed_rounds===1?'未指名警告 · '+p.team.length+'/9人':p.team.length+'/9人'}</span></div>`).join(''));
  const isHost=session.player_id===r.host_player_id;
@@ -354,7 +355,7 @@ async function loadIdols(){
  updateGroupFilter();
 }
 function groupRank(g){return g==='脱退者'?2:g==='卒業メンバー'?1:0;}
-function eligibleIdols(){return idols.filter(i=>roomState?.include_graduates===true||groupRank(i.group_name)===0);}
+function eligibleIdols(){if(['league1','league2'].includes(roomState?.draft_mode)){const ids=new Set(roomState.eligible_idol_ids||[]);return idols.filter(i=>ids.has(i.id));}return idols.filter(i=>roomState?.include_graduates===true||groupRank(i.group_name)===0);}
 let selectedColor='';
 const colorOptions=[['赤','#e53935'],['ピンク','#ff86bd'],['オレンジ','#ff9800'],['黄色','#f5d525'],['緑','#27a54a'],['黄緑','#a4d84b'],['青','#2864e8'],['水色','#75d5f5'],['紫','#9853cf'],['白','#fff'],['黒','#222'],['カラー未設定','']];
 function colorsOf(i){return Array.isArray(i.member_colors)?i.member_colors:[];}
