@@ -146,7 +146,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div id="game" class="hidden">
 <div class="card">
 <div id="pickTimer" class="notice" style="text-align:center;font-weight:bold;font-size:24px"></div><div class="row"><div><div class="muted">ROUND</div><div class="status" id="roundNo">1</div></div><div><div class="muted">あなたの獲得人数</div><div class="status" id="myCount">0 / 9</div></div></div>
-<div id="retireNotice" class="notice" style="background:#831b38;color:#fff;border:1px solid #ffe45c;font-weight:bold;line-height:1.6" hidden></div><div id="gameMessage" class="notice">センターに指名するメンバーを選んでね。</div>
+<div id="randomRoundTarget" class="notice" style="font-weight:bold;line-height:1.6" hidden></div><div id="retireNotice" class="notice" style="background:#831b38;color:#fff;border:1px solid #ffe45c;font-weight:bold;line-height:1.6" hidden></div><div id="gameMessage" class="notice">センターに指名するメンバーを選んでね。</div>
 <div id="battleArea" class="hidden"></div><div id="pickArea"><label>グループで絞り込む</label><select id="groupFilter"><option value="">すべてのグループ</option></select>
 <label>メンバーカラーで絞り込む</label><div id="colorFilters" class="color-filters" role="group" aria-label="メンバーカラー"></div><label>メンバーを検索</label><input id="idolSearch" placeholder="名前で検索">
 <div id="idolList" class="idols"></div></div>
@@ -249,7 +249,7 @@ $('saveConfig').onclick=async()=>{
  localStorage.setItem('hd_url',url);localStorage.setItem('hd_key',key);
  try{await connect()}catch(e){setConfigMessage(e.message,true)}
 };
-const draftModeLabels={current:'現役ヒロインズアイドル',history:'歴代ヒロインズアイドル',league1:'リーグ1(殿堂入り、リーグ1所属)',league2:'リーグ2(リーグ2所属、リーグ未所属)'};
+const draftModeLabels={current:'現役ヒロインズアイドル',history:'歴代ヒロインズアイドル',league1:'リーグ1(殿堂入り、リーグ1所属)',league2:'リーグ2(リーグ2所属、リーグ未所属)',random_rounds:'ランダムマッチ（巡目別リーグ制）'};
 $('draftMode').onchange=()=>{$('modeHelp').textContent=({history:'現役・卒業メンバー・脱退者を指名できます。',league1:'殿堂入り・リーグ1の現役メンバーを指名できます。',league2:'リーグ2・リーグ未所属の現役メンバーを指名できます。'})[$('draftMode').value]||'現役メンバーのみ指名できます。';};
 $('createRoom').onclick=async()=>{
  if(roomBusy||randomTicket)return;roomBusy=true;roomButtons(true,"create");
@@ -355,7 +355,7 @@ async function loadIdols(){
  updateGroupFilter();
 }
 function groupRank(g){return g==='脱退者'?2:g==='卒業メンバー'?1:0;}
-function eligibleIdols(){if(['league1','league2'].includes(roomState?.draft_mode)){const ids=new Set(roomState.eligible_idol_ids||[]);return idols.filter(i=>ids.has(i.id));}return idols.filter(i=>roomState?.include_graduates===true||groupRank(i.group_name)===0);}
+function eligibleIdols(){if(['league1','league2','random_rounds'].includes(roomState?.draft_mode)){const ids=new Set(roomState.eligible_idol_ids||[]);return idols.filter(i=>ids.has(i.id));}return idols.filter(i=>roomState?.include_graduates===true||groupRank(i.group_name)===0);}
 let selectedColor='';
 const colorOptions=[['赤','#e53935'],['ピンク','#ff86bd'],['オレンジ','#ff9800'],['黄色','#f5d525'],['緑','#27a54a'],['黄緑','#a4d84b'],['青','#2864e8'],['水色','#75d5f5'],['紫','#9853cf'],['白','#fff'],['黒','#222'],['カラー未設定','']];
 function colorsOf(i){return Array.isArray(i.member_colors)?i.member_colors:[];}
@@ -426,6 +426,10 @@ function renderGame(){
  if(!me)return;
  $('roundNo').textContent=`第${r.logical_round??r.round_no}巡${r.retry_no===1?' 再指名':r.retry_no===2?' 再々指名':r.retry_no>2?' 再指名'+r.retry_no+'回目':''}`;$('myCount').textContent=me.team.length+' / 9';
  setMarkup('myTeam',me.team.length?me.team.map(memberLine).join(''):'まだ獲得メンバーはいません。');
+ const target=$('randomRoundTarget');
+ target.hidden=!r.is_random_match;
+ const logical=Number(r.logical_round??r.round_no);
+ target.textContent='今回の指名対象：'+(logical===1||logical>=9?'殿堂入り・リーグ1・リーグ2・リーグ未所属':logical%2===0?'リーグ1':'リーグ2・リーグ未所属');
  const notice=$('retireNotice');
  notice.hidden=!me.forced_retired&&!(r.is_random_match&&me.missed_rounds===1&&!me.is_done);
  notice.textContent=me.forced_retired?'2巡連続で指名がなかったため、強制リタイアとなりました。':'前巡で指名がありませんでした。次の巡も未指名の場合は強制リタイアとなります。';
