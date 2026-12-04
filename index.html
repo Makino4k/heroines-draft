@@ -84,7 +84,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <li><strong>ドラフト終了</strong>全員の指名が終了すると、オリジナルアイドルグループが完成します。好きなグループ名や歌わせたい曲を設定したり、結果画像を保存したり、Xでシェアしたりできます。</li>
 </ol>
 <h3>制限時間について</h3>
-<p><strong>指名・再指名の制限時間：120秒</strong></p>
+<p><strong>指名・再指名の制限時間：通常120秒／ランダムマッチ60秒</strong></p>
 <ul><li>時間切れの時点でアイドルを選択している場合は、自動で指名が確定します。</li><li>アイドルを選択していない場合は、その巡の指名がスキップされます。</li><li>残り時間が10秒になると、タイマーが黄色に変わります。</li></ul>
 <p><strong>じゃんけんの制限時間：10秒</strong></p>
 <ul><li>時間切れの時点で手を選択していない場合は、グー・チョキ・パーのいずれかがランダムで選ばれます。</li><li>あいこの場合は、制限時間を10秒にリセットし、再度じゃんけんを行います。</li></ul>
@@ -109,7 +109,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <label for="joinNickname">ルーム参加者のニックネーム</label><input id="joinNickname" maxlength="18" placeholder="例：Uya">
 <label>ルームコード</label><input id="roomCode" maxlength="6" placeholder="例：7KB8OK" style="text-transform:uppercase">
 <button id="joinRoom" class="primary">参加する</button>
-</div><div class="card hidden" id="randomCard"><h2>ランダムマッチ（β版）</h2><p>2〜9人対戦・現役メンバー限定</p><label for="randomNick">ニックネーム</label><input id="randomNick" maxlength="18" placeholder="例：Uya"><button class="primary" id="randomStart">マッチング開始</button><div class="notice hidden" id="randomWait"><strong id="randomCount">対戦相手を探しています…</strong><p id="randomTime"></p><p id="randomReadyStatus"></p><button class="primary hidden" id="randomReady">現在の人数でスタートに同意</button><button id="randomCancel">キャンセル</button></div><p class="muted">※試験運用中は2〜9人対戦・現役メンバー限定です。2人の場合は双方の同意、3〜8人の場合は半数以上の同意で開始し、9人揃い次第、自動開始します。開始に同意していない場合でも、開始条件を満たすとゲームが開始されます。マッチングに時間がかかる場合があります。<br>※2巡連続でメンバーの指名がなかった場合、強制リタイアとなります。</p></div>
+</div><div class="card hidden" id="randomCard"><h2>ランダムマッチ（β版）</h2><p>2〜9人対戦・現役メンバー限定</p><label for="randomNick">ニックネーム</label><input id="randomNick" maxlength="18" placeholder="例：Uya"><button class="primary" id="randomStart">マッチング開始</button><div class="notice hidden" id="randomWait"><strong id="randomCount">対戦相手を探しています…</strong><p id="randomTime"></p><p id="randomReadyStatus"></p><button class="primary hidden" id="randomReady">現在の人数でスタートに同意</button><button id="randomCancel">キャンセル</button></div><p class="muted">※試験運用中は2〜9人対戦・現役メンバー限定です。2人の場合は双方の同意、3〜8人の場合は半数以上の同意で開始し、9人揃い次第、自動開始します。開始に同意していない場合でも、開始条件を満たすとゲームが開始されます。マッチングに時間がかかる場合があります。<br>※指名・再指名の制限時間は60秒です。<br>※2巡連続でメンバーの指名がなかった場合、強制リタイアとなります。</p></div>
 </section>
 
 <section id="room" class="hidden">
@@ -134,7 +134,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <li><strong>ドラフト終了</strong>全員の指名が終了すると、オリジナルアイドルグループが完成します。好きなグループ名や歌わせたい曲を設定したり、結果画像を保存したり、Xでシェアしたりできます。</li>
 </ol>
 <h3>制限時間について</h3>
-<p><strong>指名・再指名の制限時間：120秒</strong></p>
+<p><strong>指名・再指名の制限時間：通常120秒／ランダムマッチ60秒</strong></p>
 <ul><li>時間切れの時点でアイドルを選択している場合は、自動で指名が確定します。</li><li>アイドルを選択していない場合は、その巡の指名がスキップされます。</li><li>残り時間が10秒になると、タイマーが黄色に変わります。</li></ul>
 <p><strong>じゃんけんの制限時間：10秒</strong></p>
 <ul><li>時間切れの時点で手を選択していない場合は、グー・チョキ・パーのいずれかがランダムで選ばれます。</li><li>あいこの場合は、制限時間を10秒にリセットし、再度じゃんけんを行います。</li></ul>
@@ -409,7 +409,7 @@ function updateTimers(){
  $('fixedTimerLabel').textContent=round+' · '+status;
  $('fixedTimerValue').textContent=Number.isFinite(n)?fmt(n):'--:--';
  $('fixedTimer').style.color=n<=10?'#FFD600':'white';
- $('fixedTimerFill').style.width=(Number.isFinite(n)?Math.min(100,100*n/(battles.length?10:120)):0)+'%';
+ $('fixedTimerFill').style.width=(Number.isFinite(n)?Math.min(100,100*n/(battles.length?10:(roomState.is_random_match?60:120))):0)+'%';
  $('pickTimer').hidden=true;
  document.querySelectorAll('[data-deadline]').forEach(e=>{const t=remaining(e.dataset.deadline);e.textContent='選択締切まで '+(Number.isFinite(t)?fmt(t):'--:--');});
 }
