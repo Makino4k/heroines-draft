@@ -109,7 +109,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <label for="joinNickname">ルーム参加者のニックネーム</label><input id="joinNickname" maxlength="18" placeholder="例：Uya">
 <label>ルームコード</label><input id="roomCode" maxlength="6" placeholder="例：7KB8OK" style="text-transform:uppercase">
 <button id="joinRoom" class="primary">参加する</button>
-</div><div class="card hidden" id="randomCard"><h2>ランダムマッチ（β版）</h2><p>2〜9人対戦・現役メンバー限定</p><label for="randomNick">ニックネーム</label><input id="randomNick" maxlength="18" placeholder="例：Uya"><button class="primary" id="randomStart">マッチング開始</button><div class="notice hidden" id="randomWait"><strong id="randomCount">対戦相手を探しています…</strong><p id="randomTime"></p><p id="randomReadyStatus"></p><button class="primary hidden" id="randomReady">現在の人数でスタートに同意</button><button id="randomCancel">キャンセル</button></div><p class="muted">※試験運用中は2〜9人対戦・現役メンバー限定です。2人の場合は双方の同意、3〜8人の場合は半数以上の同意で開始し、9人揃い次第、自動開始します。開始に同意していない場合でも、開始条件を満たすとゲームが開始されます。マッチングに時間がかかる場合があります。<br>※指名・再指名の制限時間は60秒です。<br>※2巡連続でメンバーの指名がなかった場合、強制リタイアとなります。</p></div>
+</div><div class="card hidden" id="randomCard"><h2>ランダムマッチ（β版）</h2><p>2〜9人対戦・現役メンバー限定</p><label for="randomNick">ニックネーム</label><input id="randomNick" maxlength="18" placeholder="例：Uya"><button class="primary" id="randomStart">マッチング開始</button><div class="notice hidden" id="randomWait"><strong id="randomCount">対戦相手を探しています…</strong><p id="randomTime"></p><p id="randomReadyStatus"></p><button class="primary hidden" id="randomReady">現在の人数でスタートに同意</button><button id="randomCancel">キャンセル</button></div><div id="randomRules" class="notice" style="margin-top:16px;line-height:1.7;overflow-wrap:anywhere">
+<h3 style="margin:0 0 10px">ランダムマッチのルール</h3>
+<strong>マッチング条件</strong>
+<ul style="padding-left:1.4em;margin:6px 0 14px"><li>2〜9人対戦・現役メンバー限定</li><li>2人：双方の同意で開始</li><li>3〜8人：半数以上の同意で開始</li><li>9人：自動開始</li><li>開始条件を満たすと、同意していない参加者も含めて開始します。</li></ul>
+<strong>巡目ごとの指名対象</strong>
+<div style="margin:8px 0 14px"><div style="padding:8px 0;border-bottom:1px solid #ffffff55"><strong>1・9巡目</strong><br>殿堂入り・リーグ1・リーグ2・リーグ未所属</div><div style="padding:8px 0;border-bottom:1px solid #ffffff55"><strong>2・4・6・8巡目</strong><br>リーグ1（殿堂入りを除く）</div><div style="padding:8px 0;border-bottom:1px solid #ffffff55"><strong>3・5・7巡目</strong><br>リーグ2・リーグ未所属</div><div style="padding:8px 0"><strong>10巡目以降</strong><br>殿堂入り・リーグ1・リーグ2・リーグ未所属</div></div>
+<strong>指名・制限時間</strong>
+<ul style="padding-left:1.4em;margin:6px 0 14px"><li>1巡目はセンター指名</li><li>指名・再指名は60秒、じゃんけんは10秒</li><li>指名が被った場合はじゃんけんで決定し、負けた人は同じ巡の対象から再指名</li><li>2人以上獲得すると指名終了可能（最大9人）</li><li>2巡連続で指名がなかった場合は強制リタイア。獲得済みのメンバーは保持されます。</li></ul>
+<p style="margin:0;font-size:12px">※試験運用中のため、マッチングに時間がかかる場合があります。</p>
+</div></div>
 </section>
 
 <section id="room" class="hidden">
