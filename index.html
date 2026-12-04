@@ -99,7 +99,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div><label>参加人数</label><select id="maxPlayers"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
 </div>
 <label for="draftMode">ドラフト対象</label>
-<select id="draftMode"><option value="current" selected>現役ヒロインズアイドル</option><option value="history">歴代ヒロインズアイドル</option><option value="league1">リーグ1</option><option value="league2">リーグ2</option></select>
+<select id="draftMode"><option value="current" selected>現役ヒロインズアイドル</option><option value="history">歴代ヒロインズアイドル</option><option value="league1">リーグ1(殿堂入り、リーグ1所属)</option><option value="league2">リーグ2(リーグ2所属、リーグ未所属)</option></select>
 <p id="modeHelp" class="muted">現役メンバーのみ指名できます。</p>
 <button id="createRoom" class="primary">ルームを作成</button>
 <div class="notice">ルーム作成後、表示されるコードを友達に共有してね。</div>
@@ -249,7 +249,7 @@ $('saveConfig').onclick=async()=>{
  localStorage.setItem('hd_url',url);localStorage.setItem('hd_key',key);
  try{await connect()}catch(e){setConfigMessage(e.message,true)}
 };
-const draftModeLabels={current:'現役ヒロインズアイドル',history:'歴代ヒロインズアイドル',league1:'リーグ1',league2:'リーグ2'};
+const draftModeLabels={current:'現役ヒロインズアイドル',history:'歴代ヒロインズアイドル',league1:'リーグ1(殿堂入り、リーグ1所属)',league2:'リーグ2(リーグ2所属、リーグ未所属)'};
 $('draftMode').onchange=()=>{$('modeHelp').textContent=({history:'現役・卒業メンバー・脱退者を指名できます。',league1:'リーグ1対象グループの現役メンバーを指名できます。',league2:'リーグ2対象グループの現役メンバーを指名できます。'})[$('draftMode').value]||'現役メンバーのみ指名できます。';};
 $('createRoom').onclick=async()=>{
  if(roomBusy||randomTicket)return;roomBusy=true;roomButtons(true,"create");
