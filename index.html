@@ -250,7 +250,7 @@ $('saveConfig').onclick=async()=>{
  try{await connect()}catch(e){setConfigMessage(e.message,true)}
 };
 const draftModeLabels={current:'現役ヒロインズアイドル',history:'歴代ヒロインズアイドル',league1:'リーグ1(殿堂入り、リーグ1所属)',league2:'リーグ2(リーグ2所属、リーグ未所属)'};
-$('draftMode').onchange=()=>{$('modeHelp').textContent=({history:'現役・卒業メンバー・脱退者を指名できます。',league1:'殿堂入りと、リーグ1対象グループの現役メンバーを指名できます。',league2:'リーグ2と、リーグ未所属グループの現役メンバーを指名できます。'})[$('draftMode').value]||'現役メンバーのみ指名できます。';};
+$('draftMode').onchange=()=>{$('modeHelp').textContent=({history:'現役・卒業メンバー・脱退者を指名できます。',league1:'殿堂入り・リーグ1対象グループの現役メンバーを指名できます。',league2:'リーグ2・リーグ未所属グループの現役メンバーを指名できます。'})[$('draftMode').value]||'現役メンバーのみ指名できます。';};
 $('createRoom').onclick=async()=>{
  if(roomBusy||randomTicket)return;roomBusy=true;roomButtons(true,"create");
  try{
