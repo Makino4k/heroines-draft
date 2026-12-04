@@ -464,7 +464,7 @@ function shareText(){
  const p=roomState.players.find(p=>p.id===session.player_id);
  const name=teamNames[session.player_id]?.trim();
  if(!p)throw Error('参加者情報が見つかりません。');
- return ['HEROINES IDOL DRAFT','',...(name?['💎 グループ名：'+name]:[]),...(teamSongs[session.player_id]?['🎵 歌わせたい曲：'+teamSongs[session.player_id]]:[]),'','【獲得メンバー】',...p.team.map((m,i)=>'・'+m.name+(i===0?'（センター）':'')),'','#ヒロインズドラフトファンメイド','https://heroines-draft.vercel.app'].join('\n');
+ return ['HEROINES IDOL DRAFT','',...(name?['💎 グループ名：'+name]:[]),...(teamSongs[session.player_id]?['🎵 歌わせたい曲：'+teamSongs[session.player_id]]:[]),'','【獲得メンバー】',...p.team.map((m,i)=>i===0?'★ '+m.name+'【センター】':'・'+m.name),'','#ヒロインズドラフトファンメイド','https://heroines-draft.vercel.app'].join('\n');
 }
 let shareCache=null;
 function shareSnapshot(){const text=shareText();const p=roomState.players.find(p=>p.id===session.player_id);return {text,name:teamNames[session.player_id]?.trim()||'ドラフト結果',song:teamSongs[session.player_id]||'',members:p.team.map(m=>({...m,url:idols.find(i=>i.id===m.id)?.image_url||m.image_url||''}))};}
