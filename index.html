@@ -296,7 +296,7 @@ function setMarkup(id,html){const el=$(id);if(renderedMarkup.get(el)===html)retu
 function renderOverview(r){
  const visible=r.status==='playing'||r.status==='finished';
  show('allTeams',visible);show('history',visible);
- setMarkup('allTeamsList',(r.players||[]).map(p=>`<div class="player" style="margin-bottom:8px"><strong>${esc(p.nickname)} · ${p.team.length}/9人</strong>${p.team.map((x,i)=>`<div>${memberLine(x,i)}</div>`).join('')||'まだ獲得なし'}</div>`).join(''));
+ setMarkup('allTeamsList',(r.players||[]).map(p=>`<div class="player" style="margin-bottom:8px"><strong>${esc(p.nickname)} · ${p.team.length}/9人${p.forced_retired?' · 強制リタイア':p.is_done?(p.team.length>=9?' · 指名終了':' · ✓ 指名ストップ'):''}</strong>${p.team.map((x,i)=>`<div>${memberLine(x,i)}</div>`).join('')||'まだ獲得なし'}</div>`).join(''));
  const history=r.round_history||[];
  const rounds=[...new Set(history.map(x=>x.round_no))].sort((a,b)=>b-a);
  const historyKey=JSON.stringify(history);
@@ -316,7 +316,7 @@ function renderRoom(){
  $('roomCodeDisplay').textContent=r.code;
  $('roomMode').textContent='ドラフト対象：'+(r.include_graduates?'歴代ヒロインズアイドル':'現役ヒロインズアイドル');
  updateGroupFilter();
- setMarkup('players',(r.players||[]).map(p=>`<div class="player"><strong>${esc(p.nickname)}</strong><span class="pill">${p.forced_retired?'強制リタイア':p.is_done?'終了':p.missed_rounds===1?'未指名警告 · '+p.team.length+'/9人':p.team.length+'/9人'}</span></div>`).join(''));
+ setMarkup('players',(r.players||[]).map(p=>`<div class="player"><strong>${esc(p.nickname)}</strong><span class="pill">${p.forced_retired?'強制リタイア':p.is_done?(p.team.length>=9?'9人獲得・指名終了':'✓ 指名ストップ · '+p.team.length+'/9人'):p.missed_rounds===1?'未指名警告 · '+p.team.length+'/9人':p.team.length+'/9人'}</span></div>`).join(''));
  const isHost=session.player_id===r.host_player_id;
  show('hostControls',isHost&&r.status==='waiting');
  $('startGame').disabled=startBusy||(r.players||[]).length<1;
