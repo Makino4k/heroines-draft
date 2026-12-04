@@ -114,7 +114,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <strong>マッチング条件</strong>
 <ul style="padding-left:1.4em;margin:6px 0 14px"><li>2〜9人対戦・現役メンバー限定</li><li>2人：双方の同意で開始</li><li>3〜8人：半数以上の同意で開始</li><li>9人：自動開始</li><li>開始条件を満たすと、同意していない参加者も含めて開始します。</li></ul>
 <strong>巡目ごとの指名対象</strong>
-<div style="margin:8px 0 14px"><div style="padding:8px 0;border-bottom:1px solid #ffffff55"><strong>1・9巡目</strong><br>殿堂入り・リーグ1・リーグ2・リーグ未所属</div><div style="padding:8px 0;border-bottom:1px solid #ffffff55"><strong>2・4・6・8巡目</strong><br>リーグ1（殿堂入りを除く）</div><div style="padding:8px 0;border-bottom:1px solid #ffffff55"><strong>3・5・7巡目</strong><br>リーグ2・リーグ未所属</div><div style="padding:8px 0"><strong>10巡目以降</strong><br>殿堂入り・リーグ1・リーグ2・リーグ未所属</div></div>
+<div style="margin:8px 0 14px"><div style="padding:8px 0;border-bottom:1px solid #ffffff55"><strong>1・9巡目</strong><br>殿堂入り・リーグ1・リーグ2・リーグ未所属</div><div style="padding:8px 0;border-bottom:1px solid #ffffff55"><strong>2巡目</strong><br>リーグ1（殿堂入りを除く）</div><div style="padding:8px 0;border-bottom:1px solid #ffffff55"><strong>3巡目</strong><br>リーグ2・リーグ未所属</div><div style="padding:8px 0"><strong>4〜8巡目：カラー抽選</strong><br>全4カテゴリーから毎巡2色を抽選。抽選済みの色は除外し、再指名も同じ色。候補不足で安全な組み合わせがない場合は全4カテゴリーから指名。<br><br><strong>10巡目以降</strong><br>殿堂入り・リーグ1・リーグ2・リーグ未所属</div></div>
 <strong>指名・制限時間</strong>
 <ul style="padding-left:1.4em;margin:6px 0 14px"><li>1巡目はセンター指名</li><li>指名・再指名は60秒、じゃんけんは10秒</li><li>指名が被った場合はじゃんけんで決定し、負けた人は同じ巡の対象から再指名</li><li>2人以上獲得すると指名終了可能（最大9人）</li><li>2巡連続で指名がなかった場合は強制リタイア。獲得済みのメンバーは保持されます。</li></ul>
 <p style="margin:0;font-size:12px">※試験運用中のため、マッチングに時間がかかる場合があります。</p>
@@ -258,7 +258,7 @@ $('saveConfig').onclick=async()=>{
  localStorage.setItem('hd_url',url);localStorage.setItem('hd_key',key);
  try{await connect()}catch(e){setConfigMessage(e.message,true)}
 };
-const draftModeLabels={current:'現役ヒロインズアイドル',history:'歴代ヒロインズアイドル',league1:'リーグ1(殿堂入り、リーグ1所属)',league2:'リーグ2(リーグ2所属、リーグ未所属)',random_rounds:'ランダムマッチ（巡目別リーグ制）'};
+const draftModeLabels={current:'現役ヒロインズアイドル',history:'歴代ヒロインズアイドル',league1:'リーグ1(殿堂入り、リーグ1所属)',league2:'リーグ2(リーグ2所属、リーグ未所属)',random_rounds:'ランダムマッチ（リーグ・カラー抽選制）'};
 $('draftMode').onchange=()=>{$('modeHelp').textContent=({history:'現役・卒業メンバー・脱退者を指名できます。',league1:'殿堂入り・リーグ1の現役メンバーを指名できます。',league2:'リーグ2・リーグ未所属の現役メンバーを指名できます。'})[$('draftMode').value]||'現役メンバーのみ指名できます。';};
 $('createRoom').onclick=async()=>{
  if(roomBusy||randomTicket)return;roomBusy=true;roomButtons(true,"create");
@@ -438,7 +438,11 @@ function renderGame(){
  const target=$('randomRoundTarget');
  target.hidden=!r.is_random_match;
  const logical=Number(r.logical_round??r.round_no);
- target.textContent='今回の指名対象：'+(logical===1||logical>=9?'殿堂入り・リーグ1・リーグ2・リーグ未所属':logical%2===0?'リーグ1':'リーグ2・リーグ未所属');
+ const pair=r.color_rounds?.[String(logical)];
+ target.textContent='今回の指名対象：'+(logical===2?'リーグ1':logical===3?'リーグ2・リーグ未所属':logical>=4&&logical<=8&&pair?.length?'🎨 '+pair.join('・')+'（全4カテゴリー）':'殿堂入り・リーグ1・リーグ2・リーグ未所属');
+ if(logical>=4&&logical<=8&&pair?.length===0)target.textContent+='（候補不足のためカラー制限なし）';
+ if(logical>=4&&logical<=8&&r.color_rounds){const used=Object.values(r.color_rounds).flat();target.textContent+='\n抽選済み：'+(used.join('・')||'なし');target.style.whiteSpace='pre-line';}
+
  const notice=$('retireNotice');
  notice.hidden=!me.forced_retired&&!(r.is_random_match&&me.missed_rounds===1&&!me.is_done);
  notice.textContent=me.forced_retired?'2巡連続で指名がなかったため、強制リタイアとなりました。':'前巡で指名がありませんでした。次の巡も未指名の場合は強制リタイアとなります。';
