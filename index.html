@@ -419,13 +419,22 @@ function shuffleScore(r,p){
  return {rows,total:rows.reduce((a,m)=>a+(m[3]>=m[4]?m[2]:0),0)};
 }
 function shuffleMissionMarkup(score){return score.rows.map(([n,d,pt,v,t])=>`<div style="padding:8px 0;border-bottom:1px solid #e8e2ed;display:flex;justify-content:space-between;gap:8px"><div><strong>${v>=t?'✓':'○'} ${esc(n)}</strong><div class="muted">${esc(d)} · ${v}/${t}</div></div><strong style="color:${v>=t?'#A51F63':'#777'};white-space:nowrap">${v>=t?'+':''}${pt}pt${v>=t?'':'（未達成）'}</strong></div>`).join('');}
+function battleMissionMarkup(score,r,p){
+ const active=new Set(score.rows.filter(x=>x[3]>=x[4]).map(x=>x[0]));
+ const chains=[['箱好き','箱推し','ガチ箱推し','箱推しの極み','完全箱推し'],['DD','真のDD','DDの極み'],['レインボー','セブンレインボー','ナインレインボー','DDの極み'],['単色好き','単色推し','真の単色推し','推し色染め','単色推しの極み'],['一本釣り','独占指名'],['箱好き','箱推し','ダブル箱推し'],['単色好き','単色推し','トリコロール']];
+ const done=p.is_done||r.status==='finished', team=p.team||[], lookup=new Map(idols.map(i=>[i.id,i])), groups=team.map(x=>lookup.get(x.id)?.group_name), duplicate=new Set(groups).size<groups.length;
+ return score.rows.map(([n,d,pt,v,t])=>{const won=v>=t, bonus=n.startsWith('じゃんけん'), covered=!won&&chains.some(c=>c.includes(n)&&c.slice(c.indexOf(n)+1).some(x=>active.has(x))), impossible=!won&&!covered&&(done||(duplicate&&['真のDD','DDの極み'].includes(n))||(new Set(groups).size>1&&n==='完全箱推し'));
+ const muted=covered||impossible, gold=won&&!bonus||bonus&&pt>0, label=covered?'上位役成立のため加算対象外':impossible?'成立不可':gold?'達成済み':bonus?'現在のボーナス':'未達成';
+ return `<div style="margin:7px 0;padding:10px;border-radius:10px;border:1px solid ${gold?'#D4AF37':'#ffffff55'};background:${gold?'#24131F':muted?'#92265E':'transparent'};color:${gold?'#FFDC45':muted?'#ffffffaa':'#fff'}"><div style="display:flex;justify-content:space-between;gap:8px;font-weight:bold;${muted?'text-decoration:line-through;':''}"><span>${gold?'✓':impossible?'×':covered?'—':'○'} ${esc(n)}</span><span style="white-space:nowrap">${gold?'+':''}${pt}pt</span></div><div style="font-size:13px;color:${muted?'#ffffffbb':'#fff'};margin-top:4px">${esc(d)} · ${label}</div></div>`;
+ }).join('');
+}
 function renderShufflePoints(r){
  const battle=r.draft_mode==='battle', enabled=battle||(r.is_random_match&&r.league_mode==='shuffle');
  show('shuffleMissionPanel',enabled&&r.status==='playing');show('shuffleRanking',enabled&&r.status==='finished');
  if(!enabled||r.status==='waiting')return;
  const me=r.players.find(p=>p.id===session.player_id);if(!me)return;
  const scoreFn=battle?battleScore:shuffleScore;const mine=scoreFn(r,me);
- if(r.status==='playing'){setMarkup('shuffleMissionBody',mine?`<h3 style="margin-top:12px;color:#A51F63">現在 ${mine.total} pt</h3>${shuffleMissionMarkup(mine)}`:'<p>メンバーデータを読み込み中…</p>');return;}
+ if(r.status==='playing'){setMarkup('shuffleMissionBody',mine?`<h3 style="margin-top:12px;color:${battle?'#FFDC45':'#A51F63'}">現在 ${mine.total} pt</h3>${battle?battleMissionMarkup(mine,r,me):shuffleMissionMarkup(mine)}`:'<p>メンバーデータを読み込み中…</p>');return;}
  const ranked=r.players.map(p=>({p,score:scoreFn(r,p)}));
  if(ranked.some(x=>!x.score)){setMarkup('shuffleRanking','<p>ポイント集計に必要なメンバーデータを読み込み中です。取得できない場合は再読み込みしてください。</p>');return;}
  ranked.sort((a,b)=>b.score.total-a.score.total);
