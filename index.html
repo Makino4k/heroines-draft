@@ -426,7 +426,7 @@ function renderRoom(){
  msg('roomStatus',r.status==='waiting'?`参加者 ${r.players.length} / ${r.max_players} 人 · ${isHost?'人数がそろったら開始してね':'主催者が開始するのを待っています'}`:r.status==='finished'?'ドラフト終了！':'ドラフト進行中');
  const shuffleRoom=r.is_random_match&&r.league_mode==='shuffle';
  show('roomHowto',r.status==='playing'&&!r.is_random_match&&r.draft_mode!=='battle');show('battleHowto',r.draft_mode==='battle'&&r.status!=='finished');
- show('shuffleHowto',r.status==='playing'&&shuffleRoom);
+ show('shuffleHowto',(r.status==='waiting'||r.status==='playing')&&shuffleRoom);
  show('randomRoomHowto',r.status==='playing'&&r.is_random_match&&!shuffleRoom);
  show('game',r.status==='playing');
  show('results',r.status==='finished');
