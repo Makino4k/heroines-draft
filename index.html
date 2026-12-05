@@ -317,7 +317,7 @@ async function refreshRoom(){
   names=Object.fromEntries((rows||[]).map(x=>[x.player_id,x.group_name]));songs=Object.fromEntries((rows||[]).map(x=>[x.player_id,x.song_name]));}catch(e){console.warn(e);names=teamNames;songs=teamSongs; if(session===current)$('teamNameStatus').textContent='名前の取得に失敗しました。SQL設定を確認してください。';}
  }
  if(session!==current||seq!==refreshSeq||paused)return;
- connectionRestored();teamNames=names;teamSongs=songs;roomState=data;clockOffset=Date.parse(data.server_now)-Date.now();renderRoom();updateTimers();observeRound(data,current);if(!tickBusy)schedulePoll();
+ connectionRestored();teamNames=names;teamSongs=songs;data.is_random_match=data.draft_mode==='random_rounds'||data.league_mode==='shuffle'||( !['current','history','league1','league2'].includes(data.draft_mode)&&data.is_random_match===true);roomState=data;clockOffset=Date.parse(data.server_now)-Date.now();renderRoom();updateTimers();observeRound(data,current);if(!tickBusy)schedulePoll();
  }catch(e){if(session===current&&seq===refreshSeq&&!paused)connectionLost(e);throw e;}
 }
 function portrait(x,small=false){
@@ -452,7 +452,7 @@ function updateTimers(){
  const retryWaiting=!!roomState.retry_ids&&!roomState.retry_ids.includes(session.player_id);
  const submitted=(roomState.submitted_player_ids||[]).includes(session.player_id);
  const needsPick=!!me&&!done&&!retryWaiting&&!submitted&&!competing;
- const status=competing?(mine.length?'⚠ じゃんけん未選択':'結果待ち'):!me?'確認中':done?'✓ ドラフト終了':retryWaiting?'再指名の結果待ち':submitted?'✓ 指名確定済み':roomState.pending_idol?'⚠ 指名未確定':'⚠ メンバー未選択';
+ const status=competing?(mine.length?'⚠ じゃんけん未選択':'結果待ち'):!me?'確認中':done?'✓ ドラフト終了':retryWaiting?'再指名の結果待ち':submitted?'✓ 指名確定済み':needsExtra(roomState,me)?'⚠ 追加指名を選択':roomState.pending_idol?'⚠ 指名未確定':'⚠ メンバー未選択';
  $('fixedTimer').classList.toggle('pick-needed',needsPick);
  $('fixedTimerLabel').textContent=round+' · '+status;
  $('fixedTimerValue').textContent=Number.isFinite(n)?fmt(n):'--:--';
@@ -468,7 +468,7 @@ function renderBattles(r){
  if(!setMarkup('battleArea',battles.map(b=>{const idol=idols.find(i=>i.id===b.idol_id);const mine=b.players.includes(session.player_id), sent=b.submitted.includes(session.player_id);return `<div class="notice">${portrait(idol,true)}<strong>✊ 指名競合：${esc(idol?.name||r.round_history?.find(x=>x.idol_id===b.idol_id)?.idol_name||'アイドル')}</strong><p>じゃんけん ${b.attempt}回目</p><p style="color:#FFD600;font-weight:bold" data-deadline="${esc(b.deadline)}"></p>${Object.entries(b.last||{}).map(([id,hand])=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${({rock:'✊',paper:'✋',scissors:'✌️'})[hand]}</div>`).join('')}${b.players.map(id=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${b.submitted.includes(id)?'選択済み':'選択待ち'}</div>`).join('')}${mine&&!sent?`<div class="row">${[['rock','✊ グー'],['scissors','✌️ チョキ'],['paper','✋ パー']].map(([hand,label])=>`<button class="secondary" data-battle="${b.idol_id}" data-attempt="${b.attempt}" data-hand="${hand}">${label}</button>`).join('')}</div>`: '<p>結果を待っています</p>'}</div>`}).join('')))return;
  $('battleArea').querySelectorAll('button').forEach(btn=>btn.onclick=async()=>{btn.disabled=true;try{await rpc('submit_draft_hand',{p_code:session.code,p_token:session.token,p_idol_id:btn.dataset.battle,p_attempt:Number(btn.dataset.attempt),p_hand:btn.dataset.hand});await refreshRoom()}catch(e){fail(e);btn.disabled=false}});
 }
-function maxTeam(r){return r?.is_random_match?9:13;}
+function maxTeam(r){return r?.is_random_match===true?9:13;}
 function needsExtra(r,p){return !!p&&!r.is_random_match&&!p.is_done&&p.team.length>=9&&p.team.length<13&&Number(p.extra_accepted_count||0)<p.team.length&&!r.retry_ids&&!(r.battles||[]).length;}
 function renderGame(){
  const r=roomState, me=r.players.find(p=>p.id===session.player_id);
