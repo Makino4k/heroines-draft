@@ -99,7 +99,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <li><strong>好きなアイドルを指名</strong>各巡でグループに加入させたいアイドルを1人選択します。指名は参加者全員が同時に行います。</li>
 <li><strong>第1巡はセンター指名</strong>第1巡では、グループのセンターにしたいアイドルを指名します。最初に獲得したアイドルがグループのセンターになります。</li>
 <li><strong>指名が被ったらじゃんけん</strong>同じアイドルを複数人が指名した場合は、じゃんけんで獲得者を決定します。負けた人は、同じ巡で別のアイドルを再指名します。再指名でも競合した場合は、再度じゃんけんを行います。対象者全員の指名が終了すると、次の巡へ進みます。</li>
-<li><strong>自分だけのグループを結成</strong>グループの人数は2〜13人です（SHUFFLE DRAFT・ランダムマッチは最大9人）。9〜12人獲得時は追加指名に進むか終了するか選択できます。選択しないまま時間切れになると指名終了となります。2人以上獲得すると、好きなタイミングで指名を終了できます。なお、すでに獲得されたアイドルは指名できません。</li>
+<li><strong>自分だけのグループを結成</strong>グループの基本編成人数は2〜9人で、9人編成を推奨しています。現役・歴代ヒロインズアイドル、リーグ1・リーグ2では、9人獲得後に希望者のみ追加指名に進めます。9〜12人獲得するごとに続行または終了を選択でき、13人獲得で自動終了します。選択しないまま時間切れになると指名終了となります。人数表示の「9＋α」は追加指名が可能であることを示し、10人以上獲得すると最大13人の表示に切り替わります。SHUFFLE DRAFT・ランダムマッチは最大9人で、追加指名はありません。2人以上獲得すると、好きなタイミングで指名を終了できます。すでに獲得されたアイドルは指名できません。</li>
 <li><strong>ドラフト終了</strong>全員の指名が終了すると、オリジナルアイドルグループが完成します。好きなグループ名や歌わせたい曲を設定したり、結果画像を保存したり、Xでシェアしたりできます。</li>
 </ol>
 <h3>制限時間について</h3>
@@ -160,7 +160,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <li><strong>好きなアイドルを指名</strong>各巡でグループに加入させたいアイドルを1人選択します。指名は参加者全員が同時に行います。</li>
 <li><strong>第1巡はセンター指名</strong>第1巡では、グループのセンターにしたいアイドルを指名します。最初に獲得したアイドルがグループのセンターになります。</li>
 <li><strong>指名が被ったらじゃんけん</strong>同じアイドルを複数人が指名した場合は、じゃんけんで獲得者を決定します。負けた人は、同じ巡で別のアイドルを再指名します。再指名でも競合した場合は、再度じゃんけんを行います。対象者全員の指名が終了すると、次の巡へ進みます。</li>
-<li><strong>自分だけのグループを結成</strong>グループの人数は2〜13人です（SHUFFLE DRAFT・ランダムマッチは最大9人）。9〜12人獲得時は追加指名に進むか終了するか選択できます。選択しないまま時間切れになると指名終了となります。2人以上獲得すると、好きなタイミングで指名を終了できます。なお、すでに獲得されたアイドルは指名できません。</li>
+<li><strong>自分だけのグループを結成</strong>グループの基本編成人数は2〜9人で、9人編成を推奨しています。現役・歴代ヒロインズアイドル、リーグ1・リーグ2では、9人獲得後に希望者のみ追加指名に進めます。9〜12人獲得するごとに続行または終了を選択でき、13人獲得で自動終了します。選択しないまま時間切れになると指名終了となります。人数表示の「9＋α」は追加指名が可能であることを示し、10人以上獲得すると最大13人の表示に切り替わります。SHUFFLE DRAFT・ランダムマッチは最大9人で、追加指名はありません。2人以上獲得すると、好きなタイミングで指名を終了できます。すでに獲得されたアイドルは指名できません。</li>
 <li><strong>ドラフト終了</strong>全員の指名が終了すると、オリジナルアイドルグループが完成します。好きなグループ名や歌わせたい曲を設定したり、結果画像を保存したり、Xでシェアしたりできます。</li>
 </ol>
 <h3>制限時間について</h3>
@@ -181,12 +181,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div id="history" class="card hidden"><h2>指名・抽選結果</h2><div id="historyList"></div></div>
 <div id="game" class="hidden">
 <div class="card">
-<div id="pickTimer" class="notice" style="text-align:center;font-weight:bold;font-size:24px"></div><div class="row"><div><div class="muted">ROUND</div><div class="status" id="roundNo">1</div></div><div><div class="muted">あなたの獲得人数</div><div class="status" id="myCount">0 / 9</div></div></div>
+<div id="pickTimer" class="notice" style="text-align:center;font-weight:bold;font-size:24px"></div><div class="row"><div><div class="muted">ROUND</div><div class="status" id="roundNo">1</div></div><div><div class="muted">あなたの獲得人数</div><div class="status" id="myCount">0 / 9</div><div id="recommendedCount" class="muted hidden" style="font-size:11px;margin-top:4px">※推奨編成人数：9人</div></div></div>
 <div id="randomRoundTarget" class="notice" style="font-weight:bold;line-height:1.6" hidden></div><div id="retireNotice" class="notice" style="background:#831b38;color:#fff;border:1px solid #ffe45c;font-weight:bold;line-height:1.6" hidden></div><div id="gameMessage" class="notice">センターに指名するメンバーを選んでね。</div>
 <div id="battleArea" class="hidden"></div><div id="pickArea"><label>グループで絞り込む</label><select id="groupFilter"><option value="">すべてのグループ</option></select>
 <label>メンバーカラーで絞り込む</label><div id="colorFilters" class="color-filters" role="group" aria-label="メンバーカラー"></div><label>メンバーを検索</label><input id="idolSearch" placeholder="名前で検索">
 <div id="idolList" class="idols"></div></div>
-<div id="extraChoice" class="notice hidden" style="text-align:center"><strong>EXTRA DRAFT</strong><h2 id="extraTitle"></h2><p>追加指名に進みますか？ 最大13人まで獲得できます。時間切れの場合は終了します。</p><button id="extraContinue" class="primary"></button><button id="extraStop" class="secondary"></button></div><button id="stopGame" class="secondary hidden">ここで終了する</button>
+<div id="extraChoice" class="notice hidden" style="text-align:center"><strong>EXTRA DRAFT</strong><h2 id="extraTitle"></h2><p id="extraDescription">追加指名に進みますか？ 最大13人まで獲得できます。時間切れの場合は終了します。</p><button id="extraContinue" class="primary"></button><button id="extraStop" class="secondary" style="background:white;color:#a51f63;width:100%;margin-top:8px"></button></div><button id="stopGame" class="secondary hidden">ここで終了する</button>
 </div>
 <div class="card"><h2>現在の獲得メンバー</h2><div id="myTeam" class="muted">まだ獲得メンバーはいません。</div></div>
 </div>
@@ -333,7 +333,7 @@ function setMarkup(id,html){const el=$(id);if(renderedMarkup.get(el)===html)retu
 function renderOverview(r){
  const visible=r.status==='playing'||r.status==='finished';
  show('allTeams',visible);show('history',visible);
- setMarkup('allTeamsList',(r.players||[]).map(p=>`<div class="player" style="margin-bottom:8px"><strong>${esc(p.nickname)} · ${p.team.length}/${maxTeam(r)}人${p.forced_retired?' · 強制リタイア':p.is_done?(p.team.length>=maxTeam(r)?' · 指名終了':' · ✓ 指名ストップ'):''}</strong>${p.team.map((x,i)=>`<div>${memberLine(x,i)}</div>`).join('')||'まだ獲得なし'}</div>`).join(''));
+ setMarkup('allTeamsList',(r.players||[]).map(p=>`<div class="player" style="margin-bottom:8px"><strong>${esc(p.nickname)} · ${p.team.length}/${teamDisplayLimit(r,p.team.length)}人${p.forced_retired?' · 強制リタイア':p.is_done?(p.team.length>=maxTeam(r)?' · 指名終了':' · ✓ 指名ストップ'):''}</strong>${p.team.map((x,i)=>`<div>${memberLine(x,i)}</div>`).join('')||'まだ獲得なし'}</div>`).join(''));
  const history=r.round_history||[];
  const rounds=[...new Set(history.map(x=>x.round_no))].sort((a,b)=>b-a);
  const historyKey=JSON.stringify(history);
@@ -354,7 +354,7 @@ function renderRoom(){
  show('shareRoomRecruit',r.status==='waiting'&&!r.is_random_match || r.status==='waiting'&&r.league_mode==='shuffle');
  $('roomMode').textContent='ドラフト対象：'+(draftModeLabels[r.draft_mode]||draftModeLabels[r.include_graduates?'history':'current']);
  updateGroupFilter();
- setMarkup('players',(r.players||[]).map(p=>`<div class="player"><strong>${esc(p.nickname)}</strong><span class="pill">${p.forced_retired?'強制リタイア':p.is_done?(p.team.length>=maxTeam(r)?maxTeam(r)+'人獲得・指名終了':'✓ 指名ストップ · '+p.team.length+'/'+maxTeam(r)+'人'):p.missed_rounds===1?'未指名警告 · '+p.team.length+'/'+maxTeam(r)+'人':p.team.length+'/'+maxTeam(r)+'人'}</span></div>`).join(''));
+ setMarkup('players',(r.players||[]).map(p=>`<div class="player"><strong>${esc(p.nickname)}</strong><span class="pill">${p.forced_retired?'強制リタイア':p.is_done?(p.team.length>=maxTeam(r)?maxTeam(r)+'人獲得・指名終了':'✓ 指名ストップ · '+p.team.length+'/'+teamDisplayLimit(r,p.team.length,true)+'人'):p.missed_rounds===1?'未指名警告 · '+p.team.length+'/'+teamDisplayLimit(r,p.team.length,true)+'人':p.team.length+'/'+teamDisplayLimit(r,p.team.length,true)+'人'}</span></div>`).join(''));
  const isHost=session.player_id===r.host_player_id;
  show('hostControls',isHost&&r.status==='waiting');
  $('startGame').disabled=startBusy||(r.players||[]).length<1;
@@ -468,13 +468,14 @@ function renderBattles(r){
  if(!setMarkup('battleArea',battles.map(b=>{const idol=idols.find(i=>i.id===b.idol_id);const mine=b.players.includes(session.player_id), sent=b.submitted.includes(session.player_id);return `<div class="notice">${portrait(idol,true)}<strong>✊ 指名競合：${esc(idol?.name||r.round_history?.find(x=>x.idol_id===b.idol_id)?.idol_name||'アイドル')}</strong><p>じゃんけん ${b.attempt}回目</p><p style="color:#FFD600;font-weight:bold" data-deadline="${esc(b.deadline)}"></p>${Object.entries(b.last||{}).map(([id,hand])=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${({rock:'✊',paper:'✋',scissors:'✌️'})[hand]}</div>`).join('')}${b.players.map(id=>`<div>${esc(r.players.find(p=>p.id===id)?.nickname)}：${b.submitted.includes(id)?'選択済み':'選択待ち'}</div>`).join('')}${mine&&!sent?`<div class="row">${[['rock','✊ グー'],['scissors','✌️ チョキ'],['paper','✋ パー']].map(([hand,label])=>`<button class="secondary" data-battle="${b.idol_id}" data-attempt="${b.attempt}" data-hand="${hand}">${label}</button>`).join('')}</div>`: '<p>結果を待っています</p>'}</div>`}).join('')))return;
  $('battleArea').querySelectorAll('button').forEach(btn=>btn.onclick=async()=>{btn.disabled=true;try{await rpc('submit_draft_hand',{p_code:session.code,p_token:session.token,p_idol_id:btn.dataset.battle,p_attempt:Number(btn.dataset.attempt),p_hand:btn.dataset.hand});await refreshRoom()}catch(e){fail(e);btn.disabled=false}});
 }
+function teamDisplayLimit(r,count,participant=false){return maxTeam(r)===13?(count>9?'13':participant?'9':'9＋α'):'9';}
 function maxTeam(r){return r?.is_random_match===true?9:13;}
 function needsExtra(r,p){return !!p&&!r.is_random_match&&!p.is_done&&p.team.length>=9&&p.team.length<13&&Number(p.extra_accepted_count||0)<p.team.length&&!r.retry_ids&&!(r.battles||[]).length;}
 function renderGame(){
  const r=roomState, me=r.players.find(p=>p.id===session.player_id);
  if(!me)return;
  show('extraChoice',false);
- $('roundNo').textContent=`第${r.logical_round??r.round_no}巡${r.retry_no===1?' 再指名':r.retry_no===2?' 再々指名':r.retry_no>2?' 再指名'+r.retry_no+'回目':''}`;$('myCount').textContent=me.team.length+' / '+maxTeam(r);
+ $('roundNo').textContent=`第${r.logical_round??r.round_no}巡${r.retry_no===1?' 再指名':r.retry_no===2?' 再々指名':r.retry_no>2?' 再指名'+r.retry_no+'回目':''}`;$('myCount').textContent=me.team.length+' / '+teamDisplayLimit(r,me.team.length);show('recommendedCount',maxTeam(r)===13);
  setMarkup('myTeam',me.team.length?me.team.map(memberLine).join(''):'まだ獲得メンバーはいません。');
  const target=$('randomRoundTarget');
  target.hidden=!r.is_random_match;
@@ -495,7 +496,7 @@ function renderGame(){
  const active=!me.is_done&&me.team.length<maxTeam(r);
  if(!active){msg('gameMessage','あなたのドラフトは終了しています。ほかの参加者を待っています。');show('pickArea',false);show('stopGame',false);return}
  if(r.retry_ids&&!r.retry_ids.includes(me.id)){show('pickArea',false);show('stopGame',false);msg('gameMessage','この巡の指名は終了しました。再指名の結果を待っています。');return;}
- if(needsExtra(r,me)){show('pickArea',false);show('stopGame',false);show('extraChoice');$('extraTitle').textContent=me.team.length+'人獲得達成！';$('extraContinue').textContent=(me.team.length+1)+'人目の指名に進む';$('extraStop').textContent=me.team.length+'人で指名を終了する';msg('gameMessage','追加指名を選択してください。');return;}
+ if(needsExtra(r,me)){show('pickArea',false);show('stopGame',false);show('extraChoice');$('extraTitle').textContent=me.team.length===9?'推奨編成人数達成！':me.team.length+'人獲得達成！';$('extraDescription').textContent=me.team.length===9?'9人のメンバーを獲得しました！ 追加指名を希望する場合は、最大13人まで編成できます。時間切れの場合は終了します。':'追加指名に進みますか？ 最大13人まで獲得できます。時間切れの場合は終了します。';$('extraContinue').textContent=(me.team.length+1)+'人目の指名に進む';$('extraStop').textContent=me.team.length+'人で指名を終了する'+(me.team.length===9?'（推奨）':'');msg('gameMessage','追加指名を選択してください。');return;}
  show('pickArea',!submitted);show('stopGame',!r.retry_ids&&me.team.length>=2&&!submitted);
  msg('gameMessage',submitted?'指名を受け付けたよ！ほかの参加者の指名を待っています。':(Number(r.logical_round??r.round_no)===1?'センターに指名するメンバーを選んでね。':'指名するメンバーを選んでね。'));
  renderIdols(me);
