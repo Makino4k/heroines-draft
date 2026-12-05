@@ -454,8 +454,8 @@ function renderRoom(){
  renderShufflePoints(r);
 }
 function openRecruitPost(text){window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');}
-$('shareRoomRecruit').onclick=()=>{if(roomState?.status!=='waiting')return;const code=$('roomCodeDisplay').textContent.trim();if(!code)return;openRecruitPost(`HEROINES IDOL DRAFT\n\nドラフト対戦の参加者募集中！\n\n📋 ドラフト対象：${draftModeLabels[roomState.draft_mode]||draftModeLabels[roomState.include_graduates?"history":"current"]}\n🎮 ルームコード：${code}\n\n一緒にオリジナルのアイドルグループを作ろう！\n\nhttps://heroines-draft.vercel.app/\n\n#ヒロインズドラフト`);};
-$('shareRandomRecruit').onclick=()=>{if(!randomTicket)return;openRecruitPost('HEROINES IDOL DRAFT\n\nランダムマッチの参加者募集中！\n\n現在マッチング待機中です！\n一緒にドラフト対戦しませんか？\n\nhttps://heroines-draft.vercel.app/\n\n#ヒロインズドラフト');};
+$('shareRoomRecruit').onclick=()=>{if(roomState?.status!=='waiting')return;const code=$('roomCodeDisplay').textContent.trim();if(!code)return;openRecruitPost(`HEROINES IDOL DRAFT\n\nドラフト対戦の参加者募集中！\n\n📋 ドラフト対象：${draftModeLabels[roomState.draft_mode]||draftModeLabels[roomState.include_graduates?"history":"current"]}\n🎮 ルームコード：${code}\n\n一緒にオリジナルのアイドルグループを作ろう！\n\nhttps://heroines-draft.vercel.app/\n\n#ヒロインズドラフトファンメイド`);};
+$('shareRandomRecruit').onclick=()=>{if(!randomTicket)return;openRecruitPost('HEROINES IDOL DRAFT\n\nランダムマッチの参加者募集中！\n\n現在マッチング待機中です！\n一緒にドラフト対戦しませんか？\n\nhttps://heroines-draft.vercel.app/\n\n#ヒロインズドラフトファンメイド');};
 $('copyRoomCode').onclick=async()=>{
  const code=$('roomCodeDisplay').textContent.trim();if(!code)return;
  let copied=false;
