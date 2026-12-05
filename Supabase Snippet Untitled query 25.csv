@@ -1,0 +1,1747 @@
+function_name,definition
+assert_draft_access,"CREATE OR REPLACE FUNCTION public.assert_draft_access()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF public.get_draft_maintenance()
+     AND NOT public.is_draft_admin() THEN
+    RAISE EXCEPTION 'ただいまメンテナンス中です'
+      USING ERRCODE = '42501';
+  END IF;
+END;
+$function$
+"
+check_draft_idol_mode,"CREATE OR REPLACE FUNCTION public.check_draft_idol_mode()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  selected_id uuid;
+BEGIN
+  IF TG_TABLE_NAME = 'draft_players' THEN
+    selected_id := NEW.pending_idol;
+  ELSE
+    selected_id := NEW.idol_id;
+  END IF;
+
+  IF selected_id IS NOT NULL AND EXISTS (
+    SELECT 1
+    FROM public.draft_rooms r
+    JOIN public.draft_idols i
+      ON i.id = selected_id
+    WHERE r.id = NEW.room_id
+      AND r.include_graduates = false
+      AND i.group_name = '卒業メンバー'
+  ) THEN
+    RAISE EXCEPTION
+      '現役モードでは卒業メンバーを指名できません';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$
+"
+check_draft_league_pick,"CREATE OR REPLACE FUNCTION public.check_draft_league_pick()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  selected_id uuid;
+  r public.draft_rooms;
+BEGIN
+ IF TG_TABLE_NAME='draft_players' THEN
+   selected_id:=NEW.pending_idol;
+ ELSE
+   selected_id:=NEW.idol_id;
+ END IF;
+
+ IF selected_id IS NULL THEN
+   RETURN NEW;
+ END IF;
+
+ SELECT * INTO r
+ FROM public.draft_rooms
+ WHERE id=NEW.room_id;
+
+ IF r.is_random_match THEN
+   IF NOT public.random_color_eligible(
+     selected_id,
+     r.logical_round,
+     r.color_rounds
+   ) THEN
+     RAISE EXCEPTION 'この巡では指名できません';
+   END IF;
+
+   RETURN NEW;
+ END IF;
+
+ IF r.league_mode IN ('league1','league2')
+ AND NOT EXISTS (
+   SELECT 1
+   FROM public.draft_idols i
+   WHERE i.id=selected_id
+   AND i.active
+   AND i.group_name=ANY(r.league_groups)
+   AND i.group_name NOT IN (
+     '卒業メンバー',
+     '脱退者'
+   )
+ ) THEN
+   RAISE EXCEPTION 'このリーグでは指名できません';
+ END IF;
+
+ RETURN NEW;
+END;
+$function$
+"
+cleanup_expired_draft_rooms,"CREATE OR REPLACE FUNCTION public.cleanup_expired_draft_rooms()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+    deleted_count integer;
+BEGIN
+    WITH expired AS (
+        SELECT id
+        FROM public.draft_rooms
+        WHERE
+            (status = 'waiting'
+             AND last_activity_at <= now() - interval '1 hour')
+        OR
+            (status = 'playing'
+             AND last_activity_at <= now() - interval '3 hours')
+        OR
+            (status = 'finished'
+             AND COALESCE(finished_at, last_activity_at)
+                 <= now() - interval '1 hour')
+        ORDER BY last_activity_at
+        LIMIT 100
+        FOR UPDATE SKIP LOCKED
+    )
+    DELETE FROM public.draft_rooms
+    WHERE id IN (SELECT id FROM expired);
+
+    GET DIAGNOSTICS deleted_count = ROW_COUNT;
+    RETURN deleted_count;
+END;
+$function$
+"
+create_draft_room,"CREATE OR REPLACE FUNCTION public.create_draft_room(p_nickname text, p_max_players integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
+declare v_room draft_rooms; v_player draft_players; v_code text;
+BEGIN
+  PERFORM public.assert_draft_access();
+
+ if length(trim(p_nickname))=0 then raise exception 'ニックネームを入力してください'; end if;
+ if p_max_players<1 or p_max_players>9 then raise exception '人数は1〜9人です'; end if;
+ loop
+  v_code := upper(substr(encode(gen_random_bytes(5),'hex'),1,6));
+  exit when not exists(select 1 from draft_rooms where code=v_code);
+ end loop;
+ insert into draft_rooms(code,max_players) values(v_code,p_max_players) returning * into v_room;
+ insert into draft_players(room_id,nickname) values(v_room.id,trim(p_nickname)) returning * into v_player;
+ update draft_rooms set host_player_id=v_player.id where id=v_room.id;
+ return jsonb_build_object('code',v_code,'token',v_player.token,'player_id',v_player.id);
+end $function$
+"
+create_draft_room_category,"CREATE OR REPLACE FUNCTION public.create_draft_room_category(p_nickname text, p_max_players integer, p_mode text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  result jsonb;
+  groups text[];
+BEGIN
+  PERFORM public.assert_draft_access();
+
+  IF p_mode IS NULL OR p_mode NOT IN (
+    'current','history','league1','league2','shuffle'
+  ) THEN
+    RAISE EXCEPTION '無効なドラフト対象です';
+  END IF;
+
+  IF p_mode IN ('league1','league2') THEN
+    SELECT array_agg(DISTINCT group_name)
+    INTO groups
+    FROM public.draft_group_tags
+    WHERE
+      (p_mode='league1'
+        AND tag IN ('殿堂入り','リーグ１'))
+      OR
+      (p_mode='league2'
+        AND tag IN ('リーグ２','リーグ未所属'));
+
+    IF coalesce(cardinality(groups),0)=0 THEN
+      RAISE EXCEPTION '対象グループが登録されていません';
+    END IF;
+  END IF;
+
+  result := public.create_draft_room_mode(
+    p_nickname,
+    p_max_players,
+    p_mode='history'
+  );
+
+  IF p_mode IN ('league1','league2') THEN
+    UPDATE public.draft_rooms
+    SET league_mode=p_mode,
+        league_groups=groups
+    WHERE code=result->>'code';
+
+  ELSIF p_mode='shuffle' THEN
+    UPDATE public.draft_rooms
+    SET is_random_match=true,
+        league_mode='shuffle'
+    WHERE code=result->>'code';
+  END IF;
+
+  RETURN result;
+END;
+$function$
+"
+create_draft_room_mode,"CREATE OR REPLACE FUNCTION public.create_draft_room_mode(p_nickname text, p_max_players integer, p_include_graduates boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  result jsonb;
+BEGIN
+  PERFORM public.assert_draft_access();
+
+  result := public.create_draft_room(
+    p_nickname, p_max_players
+  );
+
+  UPDATE public.draft_rooms
+  SET include_graduates =
+    coalesce(p_include_graduates, false)
+  WHERE code = result->>'code';
+
+  RETURN result;
+END;
+$function$
+"
+draft_advance,"CREATE OR REPLACE FUNCTION public.draft_advance(rid uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE r draft_rooms; losers uuid[];
+BEGIN
+ SELECT * INTO r FROM draft_rooms WHERE id=rid FOR UPDATE;
+ SELECT coalesce(array_agg(k.player_id),ARRAY[]::uuid[]) INTO losers FROM draft_picks k JOIN draft_players p ON p.id=k.player_id WHERE k.room_id=rid AND k.round_no=r.round_no AND k.won=false AND NOT p.is_done AND jsonb_array_length(p.team)<9;
+ IF cardinality(losers)>0 THEN
+ UPDATE draft_rooms SET retry_ids=losers, retry_no=retry_no+1, round_map=round_map||jsonb_build_object((round_no+1)::text,logical_round), round_no=round_no+1,janken='[]',pick_deadline=clock_timestamp()+(CASE WHEN r.is_random_match AND r.league_mode IS DISTINCT FROM 'shuffle'
+          THEN interval '60 seconds'
+          ELSE interval '120 seconds'
+        END) WHERE id=rid; RETURN;
+ END IF;
+ IF r.is_random_match THEN
+ UPDATE draft_players p
+ SET missed_rounds=CASE WHEN EXISTS (
+   SELECT 1 FROM draft_picks k WHERE k.room_id=rid AND k.player_id=p.id
+   AND coalesce((r.round_map->>k.round_no::text)::integer,k.round_no)=r.logical_round
+ ) THEN 0 ELSE p.missed_rounds+1 END
+ WHERE p.room_id=rid AND NOT p.is_done;
+ UPDATE draft_players SET is_done=true, forced_retired=true
+ WHERE room_id=rid AND NOT is_done AND missed_rounds>=2;
+ END IF;
+ UPDATE draft_players
+ SET is_done=true
+ WHERE room_id=rid
+ AND jsonb_array_length(team)>=9;
+
+ UPDATE draft_rooms
+ SET retry_ids=NULL,retry_no=0,logical_round=logical_round+1,round_map=round_map||jsonb_build_object((round_no+1)::text,logical_round+1),janken='[]', pick_deadline=clock_timestamp()+(CASE WHEN r.is_random_match AND r.league_mode IS DISTINCT FROM 'shuffle'
+          THEN interval '60 seconds'
+          ELSE interval '120 seconds'
+        END),
+ round_no=round_no+1,
+ status=CASE
+ WHEN EXISTS(
+ SELECT 1 FROM draft_players
+ WHERE room_id=rid AND NOT is_done
+ )
+ THEN 'playing'
+ ELSE 'finished'
+ END
+ WHERE id=rid;
+END; $function$
+"
+draft_award,"CREATE OR REPLACE FUNCTION public.draft_award(pid uuid, iid uuid, rid uuid, rnd integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+ UPDATE draft_players p
+ SET team=p.team || jsonb_build_array(
+ jsonb_build_object(
+ 'id',i.id,
+ 'name',i.name,
+ 'group_name',i.group_name
+ ))
+ FROM draft_idols i
+ WHERE p.id=pid AND i.id=iid;
+
+ UPDATE draft_picks
+ SET won=(player_id=pid)
+ WHERE room_id=rid
+ AND round_no=rnd
+ AND idol_id=iid;
+END $function$
+"
+draft_color_match,"CREATE OR REPLACE FUNCTION public.draft_color_match(colors text[], pair text[])
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+ SELECT coalesce(colors,ARRAY[]::text[]) && pair
+ OR (
+   'カラー未設定'=ANY(pair)
+   AND NOT EXISTS (
+     SELECT 1 FROM unnest(colors) c
+     WHERE nullif(trim(c),'') IS NOT NULL
+   )
+ );
+$function$
+"
+draft_expire,"CREATE OR REPLACE FUNCTION public.draft_expire(rid uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE r draft_rooms; b jsonb; p draft_players; pid text;
+BEGIN
+ 
+    SELECT * INTO r
+    FROM draft_rooms
+    WHERE id=rid;
+
+    IF NOT FOUND THEN RETURN; END IF;
+
+    IF r.status <> 'playing' THEN
+      RETURN;
+    END IF;
+
+    IF r.janken = '[]'::jsonb THEN
+      IF r.pick_deadline IS NOT NULL
+        AND clock_timestamp() < r.pick_deadline
+      THEN
+        RETURN;
+      END IF;
+    ELSE
+      IF NOT EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(r.janken) x
+        WHERE x->>'deadline' IS NULL
+        OR clock_timestamp() >=
+          (x->>'deadline')::timestamptz
+      ) THEN
+        RETURN;
+      END IF;
+    END IF;
+
+    SELECT * INTO r
+    FROM draft_rooms
+    WHERE id=rid
+    FOR UPDATE;
+    
+ IF r.status <> 'playing' THEN RETURN; END IF;
+ IF r.janken='[]'::jsonb THEN
+ IF r.pick_deadline IS NULL THEN UPDATE draft_rooms SET pick_deadline=clock_timestamp()+(CASE WHEN r.is_random_match AND r.league_mode IS DISTINCT FROM 'shuffle'
+          THEN interval '60 seconds'
+          ELSE interval '120 seconds'
+        END) WHERE id=rid; RETURN; END IF;
+ IF clock_timestamp()<r.pick_deadline THEN RETURN; END IF;
+ INSERT INTO draft_picks(room_id,round_no,player_id,idol_id)
+ SELECT rid,r.round_no,p0.id,p0.pending_idol FROM draft_players p0 JOIN draft_idols i ON i.id=p0.pending_idol AND i.active
+ WHERE p0.room_id=rid AND (r.retry_ids IS NULL OR p0.id=ANY(r.retry_ids)) AND NOT p0.is_done AND p0.pending_round=r.round_no AND jsonb_array_length(p0.team)<9
+ AND NOT EXISTS(SELECT 1 FROM draft_picks k WHERE k.room_id=rid AND k.round_no=r.round_no AND k.player_id=p0.id)
+ AND NOT EXISTS(SELECT 1 FROM draft_players q CROSS JOIN LATERAL jsonb_array_elements(q.team) t WHERE q.room_id=rid AND t->>'id'=p0.pending_idol::text);
+ PERFORM draft_resolve(rid,r.round_no);
+ ELSE
+ FOR b IN SELECT value FROM jsonb_array_elements(r.janken) LOOP
+ IF b->>'deadline' IS NULL THEN
+ UPDATE draft_rooms SET janken=(SELECT jsonb_agg(CASE WHEN x->>'deadline' IS NULL THEN x||jsonb_build_object('deadline',clock_timestamp()+interval '10 seconds') ELSE x END) FROM jsonb_array_elements(janken) x) WHERE id=rid; RETURN;
+ END IF;
+ IF clock_timestamp() >= (b->>'deadline')::timestamptz THEN
+ FOR pid IN SELECT jsonb_array_elements_text(b->'players') LOOP
+ IF NOT (b->'hands' ? pid) THEN
+ SELECT * INTO p FROM draft_players WHERE id=pid::uuid AND room_id=rid;
+ PERFORM draft_hand_internal(r.code,p.token,(b->>'idol_id')::uuid,(b->>'attempt')::int,(ARRAY['rock','paper','scissors'])[1+floor(random()*3)::int]);
+ END IF;
+ END LOOP;
+ END IF;
+ END LOOP;
+ END IF;
+END; $function$
+"
+draft_hand_internal,"CREATE OR REPLACE FUNCTION public.draft_hand_internal(p_code text, p_token uuid, p_idol_id uuid, p_attempt integer, p_hand text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+ r draft_rooms;
+ p draft_players;
+ b jsonb;
+ h jsonb;
+ winners jsonb;
+ kinds int;
+ winhand text;
+ idx int;
+ j jsonb;
+BEGIN
+ SELECT * INTO r
+ FROM draft_rooms
+ WHERE code=upper(trim(p_code))
+ FOR UPDATE;
+
+ SELECT * INTO p
+ FROM draft_players
+ WHERE room_id=r.id AND token=p_token;
+
+ IF p.id IS NULL
+ OR r.status<>'playing'
+ OR p_hand IS NULL
+ OR p_hand NOT IN ('rock','paper','scissors')
+ THEN
+ RAISE EXCEPTION '選択できません';
+ END IF;
+
+ SELECT value,(ordinality-1)::int
+ INTO b,idx
+ FROM jsonb_array_elements(r.janken)
+ WITH ORDINALITY
+ WHERE value->>'idol_id'=p_idol_id::text;
+
+ IF b IS NULL
+ OR (b->>'attempt')::int<>p_attempt
+ OR NOT (b->'players' ? p.id::text)
+ OR (b->'hands' ? p.id::text)
+ THEN
+ RAISE EXCEPTION '選択済み、または対戦対象外です';
+ END IF;
+
+ h:=(b->'hands') ||
+ jsonb_build_object(p.id::text,p_hand);
+
+ b:=jsonb_set(b,'{hands}',h);
+
+ IF (SELECT count(*) FROM jsonb_each(h))
+ =jsonb_array_length(b->'players')
+ THEN
+
+ SELECT count(DISTINCT value)
+ INTO kinds
+ FROM jsonb_each_text(h);
+
+ winners:=b->'players';
+
+ IF kinds=2 THEN
+ winhand:=CASE
+
+ WHEN EXISTS(
+ SELECT 1 FROM jsonb_each_text(h)
+ WHERE value='rock'
+ )
+ AND EXISTS(
+ SELECT 1 FROM jsonb_each_text(h)
+ WHERE value='scissors'
+ )
+ THEN 'rock'
+
+ WHEN EXISTS(
+ SELECT 1 FROM jsonb_each_text(h)
+ WHERE value='paper'
+ )
+ AND EXISTS(
+ SELECT 1 FROM jsonb_each_text(h)
+ WHERE value='rock'
+ )
+ THEN 'paper'
+
+ ELSE 'scissors'
+ END;
+
+ SELECT jsonb_agg(key)
+ INTO winners
+ FROM jsonb_each_text(h)
+ WHERE value=winhand;
+
+ END IF;
+
+ IF jsonb_array_length(winners)=1 THEN
+
+ PERFORM draft_award(
+ (winners->>0)::uuid,
+ p_idol_id,r.id,r.round_no
+ );
+
+ j:=r.janken-idx;
+
+ IF j='[]' THEN
+ PERFORM draft_advance(r.id);
+ ELSE
+ UPDATE draft_rooms
+ SET janken=j WHERE id=r.id;
+ END IF;
+
+ RETURN true;
+ END IF;
+
+ b:=b || jsonb_build_object(
+ 'players',winners,
+ 'hands','{}'::jsonb,
+ 'last',h,
+ 'attempt',p_attempt+1,
+ 'deadline',clock_timestamp()+interval '10 seconds'
+ );
+
+ END IF;
+
+ UPDATE draft_rooms
+ SET janken=jsonb_set(
+ r.janken,ARRAY[idx::text],b
+ )
+ WHERE id=r.id;
+
+ RETURN true;
+END; $function$
+"
+draft_random_match,"CREATE OR REPLACE FUNCTION public.draft_random_match(p_ticket uuid, p_nickname text, p_cancel boolean DEFAULT false)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  q record;
+  first_result jsonb;
+  r jsonb;
+  own_result jsonb;
+  n integer;
+  ids uuid[];
+BEGIN
+  PERFORM public.assert_draft_access();
+  PERFORM pg_advisory_xact_lock(78264391);
+
+  DELETE FROM public.draft_random_queue
+  WHERE (
+    result IS NULL
+    AND seen_at < clock_timestamp()-interval '30 seconds'
+  ) OR (
+    result IS NOT NULL
+    AND seen_at < clock_timestamp()-interval '1 day'
+  );
+
+  SELECT result INTO own_result
+  FROM public.draft_random_queue
+  WHERE ticket=p_ticket;
+
+  IF own_result IS NOT NULL THEN
+    RETURN jsonb_build_object(
+      'state','matched',
+      'session',own_result
+    );
+  END IF;
+
+  IF p_cancel THEN
+    DELETE FROM public.draft_random_queue
+    WHERE ticket=p_ticket;
+
+    RETURN jsonb_build_object('state','cancelled');
+  END IF;
+
+  IF NOT public.get_draft_random_enabled() THEN
+    RETURN jsonb_build_object('state','disabled');
+  END IF;
+
+  IF p_ticket IS NULL THEN
+    RAISE EXCEPTION 'invalid ticket';
+  END IF;
+
+  INSERT INTO public.draft_random_queue(ticket,nickname)
+  VALUES(
+    p_ticket,
+    left(coalesce(nullif(trim(p_nickname),''),'Uya'),18)
+  )
+  ON CONFLICT(ticket)
+  DO UPDATE SET seen_at=clock_timestamp();
+
+  SELECT array_agg(ticket ORDER BY created_at,ticket)
+  INTO ids
+  FROM (
+    SELECT ticket,created_at
+    FROM public.draft_random_queue
+    WHERE result IS NULL
+    ORDER BY created_at,ticket
+    LIMIT 4
+  ) s;
+
+  IF cardinality(ids)=4 THEN
+    FOR q IN
+      SELECT *
+      FROM public.draft_random_queue
+      WHERE ticket=ANY(ids)
+      ORDER BY created_at,ticket
+    LOOP
+      IF first_result IS NULL THEN
+        first_result:=public.create_draft_room_mode(
+          q.nickname,4,false
+        );
+        r:=first_result;
+      ELSE
+        r:=public.join_draft_room(
+          first_result->>'code',
+          q.nickname
+        );
+      END IF;
+
+      UPDATE public.draft_random_queue
+      SET result=r,seen_at=clock_timestamp()
+      WHERE ticket=q.ticket;
+    END LOOP;
+
+    UPDATE public.draft_rooms SET is_random_match=true WHERE code=first_result->>'code';
+    PERFORM public.start_draft_game(
+      first_result->>'code',
+      (first_result->>'token')::uuid
+    );
+  END IF;
+
+  SELECT result INTO own_result
+  FROM public.draft_random_queue
+  WHERE ticket=p_ticket;
+
+  IF own_result IS NOT NULL THEN
+    RETURN jsonb_build_object(
+      'state','matched',
+      'session',own_result
+    );
+  END IF;
+
+  SELECT count(*) INTO n
+  FROM public.draft_random_queue
+  WHERE result IS NULL;
+
+  RETURN jsonb_build_object(
+    'state','waiting',
+    'count',n
+  );
+END
+$function$
+"
+draft_random_match_v2,"CREATE OR REPLACE FUNCTION public.draft_random_match_v2(p_ticket uuid, p_nickname text, p_cancel boolean DEFAULT false, p_ready boolean DEFAULT NULL::boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  q record;
+  first_result jsonb;
+  r jsonb;
+  own_result jsonb;
+  n integer;
+  ids uuid[];
+  ready_count integer;
+  own_ready boolean;
+  required_ready integer;
+BEGIN
+  PERFORM public.assert_draft_access();
+  PERFORM pg_advisory_xact_lock(78264391);
+
+  DELETE FROM public.draft_random_queue
+  WHERE (
+    result IS NULL
+    AND seen_at < clock_timestamp()-interval '30 seconds'
+  ) OR (
+    result IS NOT NULL
+    AND seen_at < clock_timestamp()-interval '1 day'
+  );
+
+  SELECT result INTO own_result
+  FROM public.draft_random_queue
+  WHERE ticket=p_ticket;
+
+  IF own_result IS NOT NULL THEN
+    RETURN jsonb_build_object(
+      'state','matched',
+      'session',own_result
+    );
+  END IF;
+
+  IF p_cancel THEN
+    DELETE FROM public.draft_random_queue
+    WHERE ticket=p_ticket;
+
+    RETURN jsonb_build_object('state','cancelled');
+  END IF;
+
+  IF NOT public.get_draft_random_enabled() THEN
+    RETURN jsonb_build_object('state','disabled');
+  END IF;
+
+  IF p_ticket IS NULL THEN
+    RAISE EXCEPTION 'invalid ticket';
+  END IF;
+
+  INSERT INTO public.draft_random_queue(ticket,nickname)
+  VALUES(
+    p_ticket,
+    left(coalesce(nullif(trim(p_nickname),''),'Uya'),18)
+  )
+  ON CONFLICT(ticket)
+  DO UPDATE SET seen_at=clock_timestamp();
+
+  IF p_ready IS NOT NULL THEN
+    UPDATE public.draft_random_queue
+    SET ready=p_ready
+    WHERE ticket=p_ticket;
+  END IF;
+
+  SELECT array_agg(ticket ORDER BY created_at,ticket)
+  INTO ids
+  FROM (
+    SELECT ticket,created_at
+    FROM public.draft_random_queue
+    WHERE result IS NULL
+    ORDER BY created_at,ticket
+    LIMIT 9
+  ) s;
+
+  n:=coalesce(cardinality(ids),0);
+
+  required_ready:=CASE
+    WHEN n=2 THEN 2
+    WHEN n>=3 THEN ceil(n/2.0)::integer
+    ELSE 2
+  END;
+
+  SELECT count(*) INTO ready_count
+  FROM public.draft_random_queue
+  WHERE ticket=ANY(ids) AND ready;
+
+  IF n=9
+    OR (
+      n>=2
+      AND ready_count>=required_ready
+    )
+  THEN
+    FOR q IN
+      SELECT *
+      FROM public.draft_random_queue
+      WHERE ticket=ANY(ids)
+      ORDER BY created_at,ticket
+    LOOP
+      IF first_result IS NULL THEN
+        first_result:=public.create_draft_room_mode(
+          q.nickname,n,false
+        );
+        r:=first_result;
+      ELSE
+        r:=public.join_draft_room(
+          first_result->>'code',
+          q.nickname
+        );
+      END IF;
+
+      UPDATE public.draft_random_queue
+      SET result=r,seen_at=clock_timestamp()
+      WHERE ticket=q.ticket;
+    END LOOP;
+
+    UPDATE public.draft_rooms
+    SET is_random_match=true
+    WHERE code=first_result->>'code';
+
+    PERFORM public.start_draft_game(
+      first_result->>'code',
+      (first_result->>'token')::uuid
+    );
+  END IF;
+
+  SELECT result INTO own_result
+  FROM public.draft_random_queue
+  WHERE ticket=p_ticket;
+
+  IF own_result IS NOT NULL THEN
+    RETURN jsonb_build_object(
+      'state','matched',
+      'session',own_result
+    );
+  END IF;
+
+  SELECT count(*) INTO n
+  FROM public.draft_random_queue
+  WHERE result IS NULL;
+
+  SELECT count(*) INTO ready_count
+  FROM public.draft_random_queue
+  WHERE result IS NULL AND ready;
+
+  SELECT ready INTO own_ready
+  FROM public.draft_random_queue
+  WHERE ticket=p_ticket;
+
+  RETURN jsonb_build_object(
+    'state','waiting',
+    'count',n,
+    'ready_count',ready_count,
+    'ready',own_ready
+  );
+END
+$function$
+"
+draft_resolve,"CREATE OR REPLACE FUNCTION public.draft_resolve(rid uuid, rnd integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+ k record;
+ battles jsonb:='[]';
+BEGIN
+ FOR k IN
+ SELECT idol_id,array_agg(player_id) pids
+ FROM draft_picks
+ WHERE room_id=rid AND round_no=rnd
+ GROUP BY idol_id
+ LOOP
+ IF cardinality(k.pids)=1 THEN
+ PERFORM draft_award(
+ k.pids[1],k.idol_id,rid,rnd
+ );
+ ELSE
+ battles:=battles || jsonb_build_array(
+ jsonb_build_object(
+ 'idol_id',k.idol_id,
+ 'players',to_jsonb(k.pids),
+ 'hands','{}'::jsonb,
+ 'attempt',1,
+ 'deadline',clock_timestamp()+interval '10 seconds',
+ 'last','{}'::jsonb
+ ));
+ END IF;
+ END LOOP;
+
+ IF battles='[]' THEN
+ PERFORM draft_advance(rid);
+ ELSE
+ UPDATE draft_rooms
+ SET janken=battles WHERE id=rid;
+ END IF;
+END; $function$
+"
+draw_draft_colors,"CREATE OR REPLACE FUNCTION public.draw_draft_colors()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  pool text[];
+  chosen text[];
+  n integer;
+BEGIN
+ IF NOT NEW.is_random_match
+ OR NEW.logical_round NOT BETWEEN 4 AND 8
+ OR NEW.color_rounds ? NEW.logical_round::text
+ OR NEW.status <> 'playing'
+ THEN
+   RETURN NEW;
+ END IF;
+
+ SELECT ARRAY(
+   SELECT c FROM unnest(ARRAY[
+     '赤',
+     'ピンク',
+     'オレンジ',
+     '黄色',
+     '緑',
+     '黄緑',
+     '青',
+     '水色',
+     '紫',
+     '白',
+     'カラー未設定'
+   ]) c
+   WHERE NOT EXISTS (
+     SELECT 1
+     FROM jsonb_each(NEW.color_rounds) e
+     WHERE e.value ? c
+   )
+ ) INTO pool;
+
+ SELECT count(*) INTO n
+ FROM draft_players
+ WHERE room_id=NEW.id
+ AND NOT is_done
+ AND jsonb_array_length(team)<9;
+
+ SELECT ARRAY[a.c,b.c] INTO chosen
+ FROM unnest(pool) WITH ORDINALITY a(c,k)
+ JOIN unnest(pool) WITH ORDINALITY b(c,k)
+ ON a.k<b.k
+ WHERE (
+   SELECT count(*)
+   FROM draft_idols i
+   WHERE i.active
+   AND EXISTS (
+     SELECT 1
+     FROM draft_group_tags t
+     WHERE t.group_name=i.group_name
+     AND t.tag IN (
+       '殿堂入り',
+       'リーグ１',
+       'リーグ２',
+       'リーグ未所属'
+     )
+   )
+   AND draft_color_match(
+     i.member_colors,
+     ARRAY[a.c,b.c]
+   )
+   AND NOT EXISTS (
+     SELECT 1
+     FROM draft_picks k
+     WHERE k.room_id=NEW.id
+     AND k.idol_id=i.id
+     AND k.won=true
+   )
+ ) >= n
+ ORDER BY random()
+ LIMIT 1;
+
+ -- 候補不足の場合はカラー制限を解除
+ NEW.color_rounds :=
+   NEW.color_rounds ||
+   jsonb_build_object(
+     NEW.logical_round::text,
+     to_jsonb(coalesce(chosen,ARRAY[]::text[]))
+   );
+
+ RETURN NEW;
+END;
+$function$
+"
+get_draft_admin_stats,"CREATE OR REPLACE FUNCTION public.get_draft_admin_stats()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+    IF public.is_draft_admin() IS DISTINCT FROM true THEN
+        RAISE EXCEPTION '管理者権限が必要です'
+        USING ERRCODE = '42501';
+    END IF;
+
+    RETURN jsonb_build_object(
+        'active_players', (
+            SELECT COUNT(*)
+            FROM public.draft_players p
+            JOIN public.draft_rooms r
+                ON r.id = p.room_id
+            WHERE r.status IN ('waiting', 'playing')
+        ),
+        'active_rooms', COUNT(*) FILTER (
+            WHERE status IN ('waiting', 'playing')
+        ),
+        'waiting_rooms', COUNT(*) FILTER (
+            WHERE status = 'waiting'
+        ),
+        'playing_rooms', COUNT(*) FILTER (
+            WHERE status = 'playing'
+        ),
+        'finished_rooms', COUNT(*) FILTER (
+            WHERE status = 'finished'
+        ),
+        'checked_at', now()
+    )
+    FROM public.draft_rooms;
+END;
+$function$
+"
+get_draft_maintenance,"CREATE OR REPLACE FUNCTION public.get_draft_maintenance()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE(
+    (SELECT maintenance
+     FROM public.draft_settings
+     WHERE id = 1),
+    true
+  );
+$function$
+"
+get_draft_random_enabled,"CREATE OR REPLACE FUNCTION public.get_draft_random_enabled()
+ RETURNS boolean
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT enabled
+  FROM public.draft_random_settings
+  WHERE singleton
+$function$
+"
+get_draft_room,"CREATE OR REPLACE FUNCTION public.get_draft_room(p_code text, p_token uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+ v_room draft_rooms;
+ v_me draft_players;
+BEGIN
+  PERFORM public.assert_draft_access();
+
+ SELECT * INTO v_room
+ FROM draft_rooms
+ WHERE code=upper(trim(p_code));
+
+ IF NOT FOUND THEN
+ RAISE EXCEPTION 'ルームが見つかりません';
+ END IF;
+
+ SELECT * INTO v_me
+ FROM draft_players
+ WHERE room_id=v_room.id
+ AND token=p_token;
+
+ IF NOT FOUND THEN
+ RAISE EXCEPTION '参加者認証に失敗しました';
+ END IF;
+
+    IF v_room.status = 'playing' THEN
+      IF v_room.janken = '[]'::jsonb THEN
+        IF v_room.pick_deadline IS NULL
+          OR clock_timestamp() >= v_room.pick_deadline
+        THEN
+          PERFORM draft_expire(v_room.id);
+        END IF;
+      ELSE
+        IF EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements(v_room.janken) b
+          WHERE b->>'deadline' IS NULL
+          OR clock_timestamp() >=
+            (b->>'deadline')::timestamptz
+        ) THEN
+          PERFORM draft_expire(v_room.id);
+        END IF;
+      END IF;
+    END IF;
+
+ SELECT * INTO v_room FROM draft_rooms WHERE id=v_room.id;
+ RETURN jsonb_build_object(
+
+ 'is_random_match',v_room.is_random_match,
+ 'include_graduates',coalesce(v_room.include_graduates,false),
+    'code',v_room.code, 'pick_deadline',v_room.pick_deadline, 'server_now',clock_timestamp(), 'pending_idol',CASE WHEN v_me.pending_round=v_room.round_no THEN v_me.pending_idol ELSE NULL END,
+ 'status',v_room.status,
+ 'round_no',v_room.round_no, 'logical_round',v_room.logical_round, 'retry_no',v_room.retry_no, 'retry_ids',v_room.retry_ids,
+ 'max_players',v_room.max_players,
+ 'host_player_id',v_room.host_player_id,
+
+ 'players',(
+ SELECT coalesce(jsonb_agg(
+ jsonb_build_object(
+ 'id',p.id,
+ 'nickname',p.nickname,
+ 'team',p.team,
+ 'is_done',p.is_done,
+ 'missed_rounds',p.missed_rounds,
+ 'forced_retired',p.forced_retired
+ ) ORDER BY p.joined_at
+ ),'[]'::jsonb)
+ FROM draft_players p
+ WHERE p.room_id=v_room.id
+ ),
+
+ 'battles',(
+ SELECT coalesce(jsonb_agg(
+ (b - 'hands') ||
+ jsonb_build_object(
+ 'submitted',(
+ SELECT coalesce(jsonb_agg(key),'[]')
+ FROM jsonb_each(b->'hands')
+ )
+ )
+ ),'[]')
+ FROM jsonb_array_elements(v_room.janken) b
+ ),
+
+ 'round_history',(
+ SELECT coalesce(jsonb_agg(
+ jsonb_build_object(
+ 'round_no',coalesce((v_room.round_map->>k.round_no::text)::integer,k.round_no), 'attempt_round',k.round_no,
+ 'player_id',k.player_id,
+ 'nickname',p.nickname,
+ 'idol_id',i.id,
+ 'idol_name',i.name,
+ 'group_name',i.group_name,
+ 'won',k.won
+ ) ORDER BY k.round_no,p.joined_at
+ ),'[]')
+ FROM draft_picks k
+ JOIN draft_players p ON p.id=k.player_id
+ JOIN draft_idols i ON i.id=k.idol_id
+ WHERE k.room_id=v_room.id
+ AND (
+ k.round_no<v_room.round_no
+ OR v_room.janken<>'[]'::jsonb
+ AND k.round_no=v_room.round_no
+ OR v_room.status='finished'
+ )
+ ),
+
+ 'submitted_player_ids',(
+ SELECT coalesce(jsonb_agg(k.player_id),'[]'::jsonb)
+ FROM draft_picks k
+ WHERE k.room_id=v_room.id
+ AND k.round_no=v_room.round_no
+ )
+
+ );
+END; $function$
+"
+get_draft_room_mode,"CREATE OR REPLACE FUNCTION public.get_draft_room_mode(p_code text, p_token uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  result jsonb;
+  r public.draft_rooms;
+  eligible jsonb;
+BEGIN
+  result := public.get_draft_room(p_code,p_token);
+
+  SELECT * INTO r
+  FROM public.draft_rooms
+  WHERE code=result->>'code';
+
+  IF r.is_random_match THEN
+    SELECT coalesce(
+      jsonb_agg(i.id ORDER BY i.id),
+      '[]'::jsonb
+    )
+    INTO eligible
+    FROM public.draft_idols i
+    WHERE public.random_color_eligible(
+      i.id,
+      r.logical_round,
+      r.color_rounds
+    );
+
+    RETURN result || jsonb_build_object(
+      'draft_mode','random_rounds',
+      'league_mode',r.league_mode,
+      'eligible_idol_ids',eligible,
+      'color_rounds',r.color_rounds
+    );
+  END IF;
+
+  IF r.league_mode IN ('league1','league2') THEN
+    SELECT coalesce(
+      jsonb_agg(i.id ORDER BY i.id),
+      '[]'::jsonb
+    )
+    INTO eligible
+    FROM public.draft_idols i
+    WHERE i.active
+      AND i.group_name=ANY(r.league_groups)
+      AND i.group_name NOT IN (
+        '卒業メンバー','脱退者'
+      );
+
+    RETURN result || jsonb_build_object(
+      'draft_mode',r.league_mode,
+      'eligible_idol_ids',eligible
+    );
+  END IF;
+
+  RETURN result || jsonb_build_object(
+    'draft_mode',
+    CASE WHEN r.include_graduates
+      THEN 'history'
+      ELSE 'current'
+    END
+  );
+END;
+$function$
+"
+get_draft_team_info,"CREATE OR REPLACE FUNCTION public.get_draft_team_info(p_code text, p_token uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_room_id uuid;
+BEGIN
+  PERFORM public.assert_draft_access();
+
+
+  SELECT r.id INTO v_room_id
+  FROM public.draft_rooms r
+  JOIN public.draft_players p
+    ON p.room_id = r.id
+  WHERE r.code = upper(trim(p_code))
+    AND p.token = p_token
+    AND r.status = 'finished';
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ルームを確認できません';
+  END IF;
+
+  RETURN (
+    SELECT coalesce(
+      jsonb_agg(
+        jsonb_build_object(
+          'player_id', p.id,
+          'group_name', p.group_name,
+          'song_name', p.song_name
+        )
+      ),
+      '[]'::jsonb
+    )
+    FROM public.draft_players p
+    WHERE p.room_id = v_room_id
+  );
+
+END;
+$function$
+"
+get_draft_team_names,"CREATE OR REPLACE FUNCTION public.get_draft_team_names(p_code text, p_token uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_room_id uuid;
+BEGIN
+  PERFORM public.assert_draft_access();
+
+  SELECT r.id INTO v_room_id
+  FROM public.draft_rooms r
+  JOIN public.draft_players p
+    ON p.room_id = r.id
+  WHERE r.code = upper(trim(p_code))
+    AND p.token = p_token
+    AND r.status = 'finished';
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ルームを確認できません';
+  END IF;
+
+  RETURN (
+    SELECT coalesce(
+      jsonb_agg(
+        jsonb_build_object(
+          'player_id', p.id,
+          'group_name', p.group_name
+        )
+      ),
+      '[]'::jsonb
+    )
+    FROM public.draft_players p
+    WHERE p.room_id = v_room_id
+  );
+END;
+$function$
+"
+is_draft_admin,"CREATE OR REPLACE FUNCTION public.is_draft_admin()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.draft_admins
+    WHERE user_id = auth.uid()
+  );
+$function$
+"
+join_draft_room,"CREATE OR REPLACE FUNCTION public.join_draft_room(p_code text, p_nickname text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_room draft_rooms; v_player draft_players;
+BEGIN
+  PERFORM public.assert_draft_access();
+
+ select * into v_room from draft_rooms where code=upper(trim(p_code)) for update;
+ if not found then raise exception 'ルームが見つかりません'; end if;
+ if v_room.status<>'waiting' then raise exception 'このルームは参加受付を終了しています'; end if;
+ if (select count(*) from draft_players where room_id=v_room.id)>=v_room.max_players then raise exception 'このルームは満員です'; end if;
+ if length(trim(p_nickname))=0 then raise exception 'ニックネームを入力してください'; end if;
+ insert into draft_players(room_id,nickname) values(v_room.id,trim(p_nickname)) returning * into v_player;
+ UPDATE public.draft_rooms
+             SET last_activity_at = clock_timestamp()
+             WHERE id = v_room.id; return jsonb_build_object('code',v_room.code,'token',v_player.token,'player_id',v_player.id);
+end $function$
+"
+record_draft_finished_at,"CREATE OR REPLACE FUNCTION public.record_draft_finished_at()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+    IF NEW.status = 'finished'
+       AND OLD.status IS DISTINCT FROM NEW.status THEN
+        NEW.finished_at := clock_timestamp();
+    END IF;
+
+    RETURN NEW;
+END;
+$function$
+"
+select_draft_pick,"CREATE OR REPLACE FUNCTION public.select_draft_pick(p_code text, p_token uuid, p_idol_id uuid, p_round integer)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE r draft_rooms; p draft_players;
+BEGIN
+  PERFORM public.assert_draft_access();
+
+ SELECT * INTO r FROM draft_rooms WHERE code=upper(trim(p_code)) FOR UPDATE;
+ SELECT * INTO p FROM draft_players WHERE room_id=r.id AND token=p_token;
+ IF p.id IS NULL OR (r.retry_ids IS NOT NULL AND NOT (p.id=ANY(r.retry_ids))) OR p.is_done OR r.status<>'playing' OR r.janken<>'[]' OR r.round_no IS DISTINCT FROM p_round OR r.pick_deadline IS NULL OR clock_timestamp()>=r.pick_deadline THEN RAISE EXCEPTION '指名時間が終了しました'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM draft_idols WHERE id=p_idol_id AND active) OR EXISTS(SELECT 1 FROM draft_players q CROSS JOIN LATERAL jsonb_array_elements(q.team) t WHERE q.room_id=r.id AND t->>'id'=p_idol_id::text) OR EXISTS(SELECT 1 FROM draft_picks k WHERE k.room_id=r.id AND k.round_no=p_round AND k.player_id=p.id) THEN RAISE EXCEPTION '選択できません'; END IF;
+ UPDATE draft_players SET pending_idol=p_idol_id,pending_round=p_round WHERE id=p.id; UPDATE public.draft_rooms
+             SET last_activity_at = clock_timestamp()
+             WHERE id = r.id; RETURN true;
+END; $function$
+"
+set_draft_maintenance,"CREATE OR REPLACE FUNCTION public.set_draft_maintenance(p_enabled boolean)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NOT public.is_draft_admin() THEN
+    RAISE EXCEPTION '管理者権限が必要です';
+  END IF;
+
+  UPDATE public.draft_settings
+  SET maintenance = p_enabled
+  WHERE id = 1;
+
+  RETURN p_enabled;
+END;
+$function$
+"
+set_draft_random_enabled,"CREATE OR REPLACE FUNCTION public.set_draft_random_enabled(p_enabled boolean)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF NOT coalesce(public.is_draft_admin(),false) THEN
+    RAISE EXCEPTION '管理者のみ操作できます';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(78264391);
+
+  UPDATE public.draft_random_settings
+  SET enabled=p_enabled
+  WHERE singleton;
+
+  IF NOT p_enabled THEN
+    DELETE FROM public.draft_random_queue
+    WHERE result IS NULL;
+  END IF;
+
+  RETURN p_enabled;
+END
+$function$
+"
+set_draft_team_info,"CREATE OR REPLACE FUNCTION public.set_draft_team_info(p_code text, p_token uuid, p_group_name text, p_song_name text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  PERFORM public.assert_draft_access();
+
+
+  IF char_length(trim(coalesce(p_group_name, ''))) > 30 THEN
+    RAISE EXCEPTION 'グループ名は30文字以内で入力してください';
+  END IF;
+
+  IF char_length(trim(coalesce(p_song_name, ''))) > 100 THEN
+    RAISE EXCEPTION '曲名は100文字以内で入力してください';
+  END IF;
+
+  UPDATE public.draft_players AS p
+  SET
+    group_name = nullif(trim(p_group_name), ''),
+    song_name = nullif(trim(p_song_name), '')
+  FROM public.draft_rooms AS r
+  WHERE p.room_id = r.id
+    AND r.code = upper(trim(p_code))
+    AND p.token = p_token
+    AND r.status = 'finished';
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'グループ情報を保存できません';
+  END IF;
+
+END;
+$function$
+"
+set_draft_team_name,"CREATE OR REPLACE FUNCTION public.set_draft_team_name(p_code text, p_token uuid, p_group_name text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  PERFORM public.assert_draft_access();
+
+  IF p_group_name IS NULL
+    OR char_length(trim(p_group_name)) NOT BETWEEN 1 AND 30
+  THEN
+    RAISE EXCEPTION 'グループ名は1〜30文字で入力してください';
+  END IF;
+
+  UPDATE public.draft_players AS p
+  SET group_name = trim(p_group_name)
+  FROM public.draft_rooms AS r
+  WHERE p.room_id = r.id
+    AND r.code = upper(trim(p_code))
+    AND p.token = p_token
+    AND r.status = 'finished';
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'グループ名を保存できません';
+  END IF;
+END;
+$function$
+"
+start_draft_game,"CREATE OR REPLACE FUNCTION public.start_draft_game(p_code text, p_token uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_room draft_rooms;
+  v_host draft_players;
+BEGIN
+  PERFORM public.assert_draft_access();
+
+  SELECT * INTO v_room
+  FROM draft_rooms
+  WHERE code = upper(trim(p_code))
+  FOR UPDATE;
+
+  SELECT * INTO v_host
+  FROM draft_players
+  WHERE room_id = v_room.id
+  AND token = p_token;
+
+  IF v_host.id IS NULL
+    OR v_host.id <> v_room.host_player_id
+  THEN
+    RAISE EXCEPTION '主催者のみ開始できます';
+  END IF;
+
+  IF v_room.status = 'playing' THEN
+    RETURN true;
+  END IF;
+
+  IF v_room.status <> 'waiting' THEN
+    RAISE EXCEPTION '開始できない状態です';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM draft_players
+    WHERE room_id = v_room.id
+  ) < 1 THEN
+    RAISE EXCEPTION '1人以上で開始してください';
+  END IF;
+
+  UPDATE public.draft_rooms
+             SET last_activity_at = clock_timestamp()
+             WHERE id = v_room.id; UPDATE draft_rooms
+  SET
+    status = 'playing',
+    pick_deadline = clock_timestamp()
+      + (CASE WHEN v_room.is_random_match AND v_room.league_mode IS DISTINCT FROM 'shuffle'
+          THEN interval '60 seconds'
+          ELSE interval '120 seconds'
+        END)
+  WHERE id = v_room.id;
+
+  RETURN true;
+END;
+$function$
+"
+stop_draft_player,"CREATE OR REPLACE FUNCTION public.stop_draft_player(p_code text, p_token uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+ v_room draft_rooms;
+ v_player draft_players;
+ v_active int;
+ v_submitted int;
+ v_pick record;
+ v_winner uuid;
+BEGIN
+  PERFORM public.assert_draft_access();
+
+ SELECT * INTO v_room
+ FROM draft_rooms
+ WHERE code=upper(trim(p_code))
+ FOR UPDATE;
+
+ IF v_room.pick_deadline IS NULL OR clock_timestamp()>=v_room.pick_deadline OR v_room.status<>'playing'
+ OR v_room.janken<>'[]'::jsonb THEN
+ RAISE EXCEPTION '現在は指名できません';
+ END IF;
+
+ SELECT * INTO v_player
+ FROM draft_players
+ WHERE room_id=v_room.id
+ AND token=p_token;
+
+ IF v_player.id IS NULL THEN
+ RAISE EXCEPTION '参加者認証に失敗しました';
+ END IF;
+
+ IF jsonb_array_length(v_player.team)<2 THEN
+ RAISE EXCEPTION '2人以上獲得してから終了できます';
+ END IF;
+
+ IF v_room.retry_ids IS NOT NULL THEN RAISE EXCEPTION '再指名中は終了できません'; END IF;
+ IF v_player.is_done THEN
+ RAISE EXCEPTION 'すでに終了しています';
+ END IF;
+
+ IF EXISTS(
+ SELECT 1 FROM draft_picks
+ WHERE room_id=v_room.id
+ AND round_no=v_room.round_no
+ AND player_id=v_player.id
+ ) THEN
+ RAISE EXCEPTION 'このラウンドの指名送信後は終了宣言できません';
+ END IF;
+
+ UPDATE draft_players
+ SET is_done=true
+ WHERE id=v_player.id;
+
+ SELECT count(*) INTO v_active
+ FROM draft_players
+ WHERE room_id=v_room.id
+ AND NOT is_done
+ AND jsonb_array_length(team)<9;
+
+ SELECT count(*) INTO v_submitted
+ FROM draft_picks
+ WHERE room_id=v_room.id
+ AND round_no=v_room.round_no;
+
+ IF v_active=0 THEN
+ UPDATE draft_rooms
+ SET status='finished'
+ WHERE id=v_room.id;
+
+ ELSIF v_submitted=v_active THEN
+ PERFORM draft_resolve(
+ v_room.id,v_room.round_no
+ );
+ END IF;
+
+ UPDATE public.draft_rooms
+             SET last_activity_at = clock_timestamp()
+             WHERE id = v_room.id; RETURN true;
+END; $function$
+"
+submit_draft_hand,"CREATE OR REPLACE FUNCTION public.submit_draft_hand(p_code text, p_token uuid, p_idol_id uuid, p_attempt integer, p_hand text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE r draft_rooms; b jsonb;
+BEGIN
+  PERFORM public.assert_draft_access();
+
+ SELECT * INTO r FROM draft_rooms
+ WHERE code=upper(trim(p_code)) FOR UPDATE;
+
+ SELECT value INTO b
+ FROM jsonb_array_elements(r.janken)
+ WHERE value->>'idol_id'=p_idol_id::text;
+
+ IF b IS NULL
+ OR b->>'deadline' IS NULL
+ OR clock_timestamp()>=(b->>'deadline')::timestamptz
+ THEN RAISE EXCEPTION 'じゃんけんの時間が終了しました';
+ END IF;
+
+ UPDATE public.draft_rooms
+             SET last_activity_at = clock_timestamp()
+             WHERE id = r.id; RETURN draft_hand_internal(p_code,p_token,p_idol_id,p_attempt,p_hand);
+END; $function$
+"
+submit_draft_pick,"CREATE OR REPLACE FUNCTION public.submit_draft_pick(p_code text, p_token uuid, p_idol_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  PERFORM public.assert_draft_access();
+
+ RAISE EXCEPTION 'ページを再読み込みしてください';
+END; $function$
+"
+submit_draft_pick_timed,"CREATE OR REPLACE FUNCTION public.submit_draft_pick_timed(p_code text, p_token uuid, p_idol_id uuid, p_round integer)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+ v_room draft_rooms;
+ v_player draft_players;
+ v_active int;
+ v_submitted int;
+ v_pick record;
+ v_winner uuid;
+BEGIN
+  PERFORM public.assert_draft_access();
+
+ SELECT * INTO v_room
+ FROM draft_rooms
+ WHERE code=upper(trim(p_code))
+ FOR UPDATE;
+
+ IF v_room.round_no IS DISTINCT FROM p_round OR v_room.pick_deadline IS NULL OR clock_timestamp()>=v_room.pick_deadline THEN RAISE EXCEPTION '指名時間が終了しました'; END IF;
+ IF v_room.status<>'playing' THEN
+ RAISE EXCEPTION 'ドラフト中ではありません';
+ END IF;
+
+ IF v_room.status<>'playing'
+ OR v_room.janken<>'[]'::jsonb THEN
+ RAISE EXCEPTION '現在は指名できません';
+ END IF;
+
+ SELECT * INTO v_player
+ FROM draft_players
+ WHERE room_id=v_room.id
+ AND token=p_token;
+
+ IF v_player.id IS NULL THEN
+ RAISE EXCEPTION '参加者認証に失敗しました';
+ END IF;
+
+ IF (v_room.retry_ids IS NOT NULL AND NOT (v_player.id=ANY(v_room.retry_ids))) OR v_player.is_done
+ OR jsonb_array_length(v_player.team)>=9
+ THEN
+ RAISE EXCEPTION 'あなたのドラフトは終了しています';
+ END IF;
+
+ IF EXISTS(
+ SELECT 1 FROM draft_picks
+ WHERE room_id=v_room.id
+ AND round_no=v_room.round_no
+ AND player_id=v_player.id
+ ) THEN
+ RAISE EXCEPTION 'このラウンドの指名は送信済みです';
+ END IF;
+
+ IF NOT EXISTS(
+ SELECT 1 FROM draft_idols
+ WHERE id=p_idol_id AND active
+ ) THEN
+ RAISE EXCEPTION 'このメンバーは選択できません';
+ END IF;
+
+ IF EXISTS(
+ SELECT 1 FROM draft_players p,
+ jsonb_array_elements(p.team) t
+ WHERE p.room_id=v_room.id
+ AND (t->>'id')=p_idol_id::text
+ ) THEN
+ RAISE EXCEPTION 'このメンバーはすでに獲得されています';
+ END IF;
+
+ INSERT INTO draft_picks(
+ room_id,round_no,player_id,idol_id
+ )
+ VALUES(
+ v_room.id,v_room.round_no,
+ v_player.id,p_idol_id
+ );
+
+ SELECT count(*) INTO v_active
+ FROM draft_players
+ WHERE room_id=v_room.id
+ AND NOT is_done
+ AND (v_room.retry_ids IS NULL OR id=ANY(v_room.retry_ids))
+ AND jsonb_array_length(team)<9;
+
+ SELECT count(*) INTO v_submitted
+ FROM draft_picks
+ WHERE room_id=v_room.id
+ AND round_no=v_room.round_no;
+
+ IF v_submitted=v_active THEN
+ PERFORM draft_resolve(
+ v_room.id,v_room.round_no
+ );
+ END IF;
+
+ UPDATE public.draft_rooms
+             SET last_activity_at = clock_timestamp()
+             WHERE id = v_room.id; RETURN true;
+END; $function$
+"
