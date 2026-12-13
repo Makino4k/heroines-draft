@@ -1,75 +1,307 @@
 name: Optimize idol images
+
 on:
   workflow_dispatch:
+
 permissions:
   contents: write
+
 concurrency:
   group: optimize-idol-images
   cancel-in-progress: false
+
 jobs:
   optimize:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install Pillow==12.0.0
-      - name: Convert registered historical portraits
+
+      - name: Install Pillow
+        run: python -m pip install Pillow==12.0.0
+
+      - name: Migrate remaining idol images
         shell: bash
         run: |
           python - <<'PY'
-          import json, io, uuid, hashlib
+          import csv
+          import io
+          import uuid
+          import hashlib
+          import json
+          import time
+
           from pathlib import Path
           from urllib.request import urlopen, Request
           from urllib.parse import urlsplit, quote, unquote
           from PIL import Image, ImageOps
-          roster = Path('idols.json')
-          rows = json.loads(roster.read_text(encoding='utf-8'))
-          base = 'https://heroines-draft.vercel.app/images/optimized/'
-          prefix = '/storage/v1/object/public/idol-images/'
-          pending = []
-          before = after = 0
-          for row in rows:
-              if row['group_name'] not in ('卒業メンバー', '脱退者'):
+
+          HOST = 'lczrxnfwcnirrqxqdzjc.supabase.co'
+          PREFIX = '/storage/v1/object/public/idol-images/'
+          BASE = 'https://heroines-draft.vercel.app/images/optimized/'
+
+          candidates = []
+
+          for path in Path('.').glob('*.csv'):
+              try:
+                  with path.open(encoding='utf-8-sig', newline='') as f:
+                      rows = list(csv.DictReader(f))
+
+                  if len(rows) != 223:
+                      continue
+
+                  required = {
+                      'id', 'name', 'image_url',
+                      'migration_type', 'size_bytes'
+                  }
+
+                  if not required.issubset(rows[0]):
+                      continue
+
+                  types = [r['migration_type'] for r in rows]
+
+                  if types.count('COPY_ONLY') != 222:
+                      continue
+
+                  if types.count('COMPRESS') != 1:
+                      continue
+
+                  if sum(int(r['size_bytes']) for r in rows) != 11822430:
+                      continue
+
+                  candidates.append((path, rows))
+
+              except (ValueError, UnicodeError, KeyError):
                   continue
-              url = row['image_url']
-              if url.startswith(base):
-                  continue
-              u = urlsplit(url)
-              folder = 'Sotsugyou' if row['group_name'] == '卒業メンバー' else 'dattaisya'
-              if u.scheme != 'https' or u.netloc != 'lczrxnfwcnirrqxqdzjc.supabase.co' or not u.path.startswith(prefix + folder + '/'):
-                  raise ValueError(f'Unexpected image URL: {url}')
-              with urlopen(Request(u._replace(path=quote(unquote(u.path), safe='/')).geturl(), headers={'User-Agent':'HeroinesDraftImageOptimizer/1.0'}), timeout=30) as response:
-                  raw = response.read(20_000_001)
-              if len(raw) > 20_000_000:
-                  raise ValueError('Image too large')
-              with Image.open(io.BytesIO(raw)) as im:
-                  im = ImageOps.exif_transpose(im).convert('RGB')
-                  im.thumbnail((600, 600), Image.Resampling.LANCZOS)
-                  out = io.BytesIO()
-                  im.save(out, 'WEBP', quality=82, method=6)
-              blob = out.getvalue()
-              filename = str(uuid.UUID(row['id'])) + '-' + hashlib.sha256(blob).hexdigest()[:12] + '.webp'
-              pending.append((row, filename, blob))
-              before += len(raw)
-              after += len(blob)
+
+          if not candidates:
+              raise RuntimeError('Migration CSV not found')
+
+          source, rows = candidates[0]
+
+          for path, other_rows in candidates[1:]:
+              if other_rows != rows:
+                  raise RuntimeError('Multiple different migration CSVs')
+
+          print(f'Using CSV: {source}')
+          print(f'Target images: {len(rows)}')
+
+          ids = [str(uuid.UUID(r['id'])) for r in rows]
+
+          if len(set(ids)) != 223:
+              raise RuntimeError('Duplicate idol IDs')
+
           folder = Path('images/optimized')
           folder.mkdir(parents=True, exist_ok=True)
-          for row, filename, blob in pending:
-              (folder / filename).write_bytes(blob)
-              row['image_url'] = base + filename
-          if pending:
-              roster.write_text(json.dumps(rows, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
-          print(f'Converted {len(pending)} images: {before:,} -> {after:,} bytes')
+
+          pending = []
+          results = []
+
+          total_before = 0
+          total_after = 0
+          copied = 0
+          compressed = 0
+
+          formats = {
+              'JPEG': 'jpg',
+              'PNG': 'png',
+              'WEBP': 'webp',
+              'GIF': 'gif'
+          }
+
+          for number, row in enumerate(rows, 1):
+              idol_id = str(uuid.UUID(row['id']))
+              old_url = row['image_url']
+              mode = row['migration_type']
+
+              u = urlsplit(old_url)
+
+              if (
+                  u.scheme != 'https'
+                  or u.netloc != HOST
+                  or not u.path.startswith(PREFIX)
+              ):
+                  raise ValueError(f'Invalid URL: {old_url}')
+
+              url = u._replace(
+                  path=quote(unquote(u.path), safe='/')
+              ).geturl()
+
+              raw = None
+
+              for attempt in range(3):
+                  try:
+                      request = Request(
+                          url,
+                          headers={
+                              'User-Agent':
+                              'HeroinesDraftImageMigration/1.0'
+                          }
+                      )
+
+                      with urlopen(request, timeout=30) as response:
+                          raw = response.read(20_000_001)
+
+                      break
+
+                  except Exception:
+                      if attempt == 2:
+                          raise
+                      time.sleep(2 ** attempt)
+
+              if raw is None or len(raw) > 20_000_000:
+                  raise RuntimeError('Invalid image size')
+
+              if len(raw) != int(row['size_bytes']):
+                  raise RuntimeError(
+                      f'Source size changed: {idol_id}'
+                  )
+
+              with Image.open(io.BytesIO(raw)) as im:
+                  image_format = im.format
+                  im.verify()
+
+              if mode == 'COMPRESS':
+                  with Image.open(io.BytesIO(raw)) as im:
+                      im = ImageOps.exif_transpose(im)
+                      im = im.convert('RGB')
+                      im.thumbnail(
+                          (600, 600),
+                          Image.Resampling.LANCZOS
+                      )
+
+                      out = io.BytesIO()
+
+                      im.save(
+                          out,
+                          'WEBP',
+                          quality=82,
+                          method=6
+                      )
+
+                  blob = out.getvalue()
+                  extension = 'webp'
+                  compressed += 1
+
+              elif mode == 'COPY_ONLY':
+                  if image_format not in formats:
+                      raise RuntimeError(
+                          f'Unsupported format: {image_format}'
+                      )
+
+                  blob = raw
+                  extension = formats[image_format]
+                  copied += 1
+
+              else:
+                  raise RuntimeError(
+                      f'Unknown migration type: {mode}'
+                  )
+
+              digest = hashlib.sha256(blob).hexdigest()[:12]
+
+              filename = (
+                  idol_id + '-' + digest + '.' + extension
+              )
+
+              destination = folder / filename
+
+              if destination.exists():
+                  if destination.read_bytes() != blob:
+                      raise RuntimeError(
+                          f'Existing file conflict: {filename}'
+                      )
+
+              pending.append((destination, blob))
+
+              results.append({
+                  'id': idol_id,
+                  'name': row['name'],
+                  'old_image_url': old_url,
+                  'new_image_url': BASE + filename,
+                  'migration_type': mode,
+                  'old_size_bytes': len(raw),
+                  'new_size_bytes': len(blob)
+              })
+
+              total_before += len(raw)
+              total_after += len(blob)
+
+              print(
+                  f'[{number}/223] '
+                  f'{row["name"]}: '
+                  f'{len(raw):,} -> {len(blob):,} bytes'
+              )
+
+          if len(results) != 223:
+              raise RuntimeError('Incorrect migration count')
+
+          if copied != 222 or compressed != 1:
+              raise RuntimeError('Incorrect processing count')
+
+          for destination, blob in pending:
+              if not destination.exists():
+                  destination.write_bytes(blob)
+
+          report = Path('image-migration-result.csv')
+
+          with report.open(
+              'w',
+              encoding='utf-8-sig',
+              newline=''
+          ) as f:
+              writer = csv.DictWriter(
+                  f,
+                  fieldnames=list(results[0].keys())
+              )
+              writer.writeheader()
+              writer.writerows(results)
+
+          summary = {
+              'status': 'ALL PASS',
+              'total_images': len(results),
+              'copied': copied,
+              'compressed': compressed,
+              'before_bytes': total_before,
+              'after_bytes': total_after,
+              'saved_bytes': total_before - total_after
+          }
+
+          Path('image-migration-summary.json').write_text(
+              json.dumps(
+                  summary,
+                  ensure_ascii=False,
+                  indent=2
+              ) + '\n',
+              encoding='utf-8'
+          )
+
+          print(json.dumps(
+              summary,
+              ensure_ascii=False,
+              indent=2
+          ))
           PY
-      - name: Commit optimized images
+
+      - name: Commit migrated images
+        shell: bash
         run: |
-          git add idols.json
-          if [ -d images/optimized ]; then git add images/optimized; fi
-          if git diff --cached --quiet; then exit 0; fi
+          git add images/optimized
+          git add image-migration-result.csv
+          git add image-migration-summary.json
+
+          if git diff --cached --quiet; then
+            echo "No changes required"
+            exit 0
+          fi
+
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Optimize historical idol portraits'
+
+          git commit -m 'Migrate remaining 223 idol images'
           git push origin HEAD
