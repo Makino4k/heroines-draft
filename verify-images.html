@@ -1,1 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>画像配信テスト</title>
+<style>
+body {
+  font-family: sans-serif;
+  padding: 20px;
+  background: #f5f5f5;
+}
+button {
+  padding: 15px;
+  width: 100%;
+  font-size: 18px;
+}
+pre {
+  white-space: pre-wrap;
+  background: white;
+  padding: 15px;
+}
+progress {
+  width: 100%;
+  height: 24px;
+}
+</style>
+</head>
+<body>
+<h2>HEROINES IDOL DRAFT</h2>
+<h3>画像配信テスト</h3>
+<button id="start">テスト開始</button>
+<progress id="progress" value="0" max="223"></progress>
+<pre id="result">待機中</pre>
 
+<script>
+const button = document.getElementById('start');
+const result = document.getElementById('result');
+const progress = document.getElementById('progress');
+
+button.onclick = async () => {
+  button.disabled = true;
+
+  try {
+    const response = await fetch(
+      '/image-migration-result.csv',
+      {cache: 'no-store'}
+    );
+
+    if (!response.ok) {
+      throw new Error('CSV取得失敗');
+    }
+
+    const csv = await response.text();
+
+    const urls = [...new Set(
+      csv.match(
+        /https:\/\/heroines-draft\.vercel\.app\/images\/optimized\/[a-zA-Z0-9.-]+/g
+      ) || []
+    )];
+
+    if (urls.length !== 223) {
+      throw new Error(
+        '画像URL件数不一致: ' + urls.length
+      );
+    }
+
+    let passed = 0;
+    let failed = 0;
+    let completed = 0;
+    const errors = [];
+
+    async function check(url) {
+      return new Promise(resolve => {
+        const image = new Image();
+
+        const timer = setTimeout(() => {
+          finish(false);
+        }, 20000);
+
+        let done = false;
+
+        function finish(ok) {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          image.onload = null;
+          image.onerror = null;
+          resolve(ok);
+        }
+
+        image.onload = () => finish(
+          image.naturalWidth > 0
+        );
+
+        image.onerror = () => finish(false);
+        image.src = url;
+      });
+    }
+
+    for (let i = 0; i < urls.length; i += 6) {
+      await Promise.all(
+        urls.slice(i, i + 6).map(async url => {
+          if (await check(url)) {
+            passed++;
+          } else {
+            failed++;
+            errors.push(url);
+          }
+
+          completed++;
+          progress.value = completed;
+
+          result.textContent =
+            '検証中: ' + completed + '/223\n' +
+            '成功: ' + passed + '\n' +
+            '失敗: ' + failed;
+        })
+      );
+    }
+
+    result.textContent =
+      (failed === 0 ? 'ALL PASS' : 'CHECK REQUIRED') +
+      '\n\n対象: 223枚' +
+      '\n成功: ' + passed +
+      '\n失敗: ' + failed +
+      '\n\n' + errors.join('\n');
+
+  } catch (error) {
+    result.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+};
+</script>
+</body>
+</html>
