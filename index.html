@@ -487,6 +487,7 @@ function renderStandardPointLog(r){
  function paint(){const n=Number(sel.value);if(!n){setMarkup('standardPointBody','<p>第1巡終了後に表示されます。</p>');return;}const fmt=v=>(v>0?'+':'')+v+'pt';setMarkup('standardPointBody',r.players.filter(p=>r.status==='finished'||p.id===session.player_id).map(p=>{const a=snapshot(p,n-1),b=snapshot(p,n);if(!a||!b)return '<p>ポイント集計中…</p>';const rows=x=>Object.fromEntries(x.rows.map(y=>[y[0],y[3]>=y[4]?y[2]:0])),aa=rows(a),bb=rows(b),items=[...new Set([...Object.keys(aa),...Object.keys(bb)])].map(k=>[k,(bb[k]||0)-(aa[k]||0)]).filter(x=>x[1]);return `<div style="border:1px solid currentColor;border-radius:10px;padding:10px;margin:8px 0"><strong>${esc(p.nickname)}${p.id===session.player_id?'（自分）':''}</strong><div>今巡の増減：${fmt(b.total-a.total)} ／ 合計：${b.total}pt</div>${items.map(x=>`<div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(x[0])}</span><strong>${fmt(x[1])}</strong></div>`).join('')||'<div>ポイント増減なし</div>'}</div>`;}).join(''));}sel.onchange=paint;paint();
 }
 
+function battleStartBlocked(r){return !!r&&(r.draft_mode==='battle'||r.league_mode==='battle'||r.battle_beta===true||r.battle_random===true)&&(r.players||[]).length<2;}
 function renderRoom(){
  const r=roomState;
  const guideKey=JSON.stringify([r.code,session?.player_id,r.status]);
@@ -505,8 +506,9 @@ show('home',false);show('room');
  setMarkup('players',(r.players||[]).map(p=>{const showPoints=r.draft_mode==='battle'||r.league_mode==='shuffle'||r.draft_mode==='shuffle'||r.draft_mode==='random_rounds';const score=showPoints?(r.draft_mode==='battle'?battleScore(r,p):shuffleScore(r,p)):null;return `<div class="player${showPoints?' player-oshi-compact':''}"><strong${showPoints?' class="player-score-head oshi-head"':''}><span class="player-name">${esc(p.nickname)}</span>${r.draft_mode==='battle'?oshiMarkup(p):''}${showPoints?`<span class="player-score">${score?score.total+'pt':'集計中…'}</span>`:''}</strong><span class="pill">${p.forced_retired?'強制リタイア':p.is_done?(p.team.length>=maxTeam(r)?'<span class="player-done-line">'+p.team.length+'/'+teamDisplayLimit(r,p.team.length,true)+'</span><span class="player-done-line">指名終了</span>':'✓ 指名ストップ · '+p.team.length+'/'+teamDisplayLimit(r,p.team.length,true)+'人'):p.missed_rounds===1?'未指名警告 · '+p.team.length+'/'+teamDisplayLimit(r,p.team.length,true)+'人':p.team.length+'/'+teamDisplayLimit(r,p.team.length,true)+'人'}</span></div>`;}).join(''));
  const isHost=session.player_id===r.host_player_id;
  show('hostControls',isHost&&r.status==='waiting');
- $('startGame').disabled=startBusy||(r.players||[]).length<1;
- msg('roomStatus',r.status==='waiting'?`参加者 ${r.players.length} / ${r.max_players} 人 · ${isHost?'人数がそろったら開始してね':'主催者が開始するのを待っています'}`:r.status==='finished'?'ドラフト終了！':'ドラフト進行中');
+ const battleNeedsPlayers=battleStartBlocked(r);
+ $('startGame').disabled=startBusy||battleNeedsPlayers||(r.players||[]).length<1;
+ msg('roomStatus',r.status==='waiting'?`参加者 ${r.players.length} / ${r.max_players} 人 · ${battleNeedsPlayers?'BATTLE DRAFTは2人以上でプレイできます':isHost?'人数がそろったら開始してね':'主催者が開始するのを待っています'}`:r.status==='finished'?'ドラフト終了！':'ドラフト進行中');
  const shuffleRoom=r.is_random_match&&r.league_mode==='shuffle';
  show('roomHowto',r.status==='playing'&&!r.is_random_match&&r.draft_mode!=='battle');show('battleHowto',r.draft_mode==='battle'&&r.status!=='finished');show('battleRoleList',r.draft_mode==='battle'&&r.status!=='finished');
  show('shuffleHowto',(r.status==='waiting'||r.status==='playing')&&shuffleRoom);
@@ -529,7 +531,7 @@ $('copyRoomCode').onclick=async()=>{
  if(!copied){const t=document.createElement('textarea');t.value=code;t.readOnly=true;t.style.cssText='position:fixed;left:0;top:0;opacity:0;font-size:16px';document.body.appendChild(t);try{t.focus();t.select();t.setSelectionRange(0,code.length);copied=document.execCommand('copy');}catch(e){}finally{t.remove();}}
  $('copyRoomStatus').textContent=copied?'コピーしました！':'コピーできませんでした。コードを長押ししてコピーしてね。';
 };
-$('startGame').onclick=async()=>{if(startBusy||!session||roomState?.status!=='waiting')return;startBusy=true;$('startGame').disabled=true;$('startGame').textContent='ドラフト開始準備中…';try{await ensureIdols();await rpc('start_draft_game',{p_code:session.code,p_token:session.token});await refreshRoom()}catch(e){try{await refreshRoom()}catch{}if(roomState?.status!=='playing')fail(e)}finally{startBusy=false;$('startGame').disabled=false;$('startGame').textContent='ドラフト開始'}};
+$('startGame').onclick=async()=>{if(startBusy||!session||roomState?.status!=='waiting'||battleStartBlocked(roomState))return;startBusy=true;$('startGame').disabled=true;$('startGame').textContent='ドラフト開始準備中…';try{await ensureIdols();if(roomState?.status!=='waiting'||battleStartBlocked(roomState))return;await rpc('start_draft_game',{p_code:session.code,p_token:session.token});await refreshRoom()}catch(e){try{await refreshRoom()}catch{}if(roomState?.status!=='playing')fail(e)}finally{startBusy=false;$('startGame').disabled=roomState?.status!=='waiting'||battleStartBlocked(roomState)||(roomState?.players||[]).length<1;$('startGame').textContent='ドラフト開始'}};
 async function ensureIdols(){
  if(idolsReady)return;
  if(!idolsTask)idolsTask=(async()=>{try{await loadIdols();idolsReady=true;}catch(e){if(!networkError(e))throw e;await new Promise(r=>setTimeout(r,1000));await loadIdols();idolsReady=true;}finally{idolsTask=null;}})();
