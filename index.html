@@ -548,7 +548,15 @@ body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3p
 #betaHandView .r137LostLabel{font-size:11px;line-height:1.3;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){#fx55 .r137Stamp{animation:none!important}}
 </style>
-</head>
+<style id="r138Styles">
+#r138Restrictions{margin:0 0 13px;padding:12px 14px;border:1px solid #ffb1c9;border-radius:13px;background:linear-gradient(145deg,#7d1647,#57112f);color:#fff}
+#r138Restrictions strong{display:block;color:#ffe1a0;font-size:15px;margin:0 0 5px}
+#r138Restrictions .r138Line{font-size:13px;line-height:1.6;margin:4px 0}
+#idolList .idol.r138Restricted{opacity:.53;filter:saturate(.55)}
+#idolList .r138MemberBlock{display:block;color:#ffccdc;font-weight:800;font-size:11px;margin-top:5px;line-height:1.3}
+#fx55 .r138RestrictionValue{background:#71143d;border:1px solid #ffb0cb;border-radius:12px;padding:10px;margin:8px auto;color:#ffe19a;font-size:clamp(17px,5vw,25px);font-weight:850}
+#fx55 .r138RestrictionValue small{display:block;color:white;font-size:13px;font-weight:600}
+</style></head>
 <body><div id="fixedTimer" class="hidden" role="timer" aria-label="残り時間"><div id="fixedTimerNotice" class="hidden" style="font-size:19px;font-weight:800;text-align:center;color:#ffe45c"></div><div id="fixedTimerLine"><span id="fixedTimerLabel"></span><span id="fixedTimerValue"></span></div><div id="fixedTimerTrack"><div id="fixedTimerFill"></div></div><button id="fixedTimerJump" class="hidden" type="button">じゃんけん画面へ移動 ↓</button></div><main>
 <header class="stage">
 <div class="fanmade-label">非公式ファンメイドゲーム</div>
@@ -680,7 +688,7 @@ body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3p
 <div class="card">
 <div id="pickTimer" class="notice" style="text-align:center;font-weight:bold;font-size:24px"></div><div class="row"><div><div class="muted">ROUND</div><div class="status" id="roundNo">1</div></div><div><div class="muted">あなたの獲得人数</div><div class="status" id="myCount">0 / 9</div><div id="recommendedCount" class="muted hidden" style="font-size:11px;margin-top:4px">※推奨編成人数：9人</div></div></div>
 <div id="randomRoundTarget" class="notice" style="font-weight:bold;line-height:1.6" hidden></div><div id="retireNotice" class="notice" style="background:#831b38;color:#fff;border:1px solid #ffe45c;font-weight:bold;line-height:1.6" hidden></div><div id="gameMessage" class="notice">センターに指名するメンバーを選んでね。</div>
-<div id="battleArea" class="hidden"></div><div id="pickArea"><details id="r135AssistPanel" class="hidden" open><summary>♛ 役アシスト</summary><label class="r135Switch" for="r135PredictToggle">指名候補の予測ptを表示<input id="r135PredictToggle" type="checkbox" checked></label><div id="r135AssistBody"></div></details><label>グループで絞り込む</label><select id="groupFilter"><option value="">すべてのグループ</option></select>
+<div id="battleArea" class="hidden"></div><div id="pickArea"><div id="r138Restrictions" class="hidden" role="status"></div><details id="r135AssistPanel" class="hidden" open><summary>♛ 役アシスト</summary><label class="r135Switch" for="r135PredictToggle">指名候補の予測ptを表示<input id="r135PredictToggle" type="checkbox" checked></label><div id="r135AssistBody"></div></details><label>グループで絞り込む</label><select id="groupFilter"><option value="">すべてのグループ</option></select>
 <label>メンバーカラーで絞り込む</label><div id="colorFilters" class="color-filters" role="group" aria-label="メンバーカラー"></div><label>メンバーを検索</label><input id="idolSearch" placeholder="名前で検索">
 <div id="idolList" class="idols"></div></div>
 <button id="stopGame" class="secondary hidden">ここで終了する</button>
@@ -1330,6 +1338,20 @@ function r135BattleScore(r,p){
  return {rows,total};
 }
 
+const r138Names={43:'ペンライト規制',44:'出演キャンセル',45:'対バンNG',46:'出演順変更',48:'ループ禁止'};
+const r138Kind={color:'カラー',league:'リーグ',group:'グループ',original_group:'グループ',idol:'メンバー'};
+function r138Rules(r){
+ const v=r?.v55;if(!r135Enabled(r)||r.status!=='playing'||v.error||v.stale||!Array.isArray(v.pick_restrictions))return [];
+ return v.pick_restrictions.filter(x=>r138Names[x.card_id]&&Number(x.logical_round)===Number(r.logical_round??v.logical_round)&&Number(x.cycle)===Number(v.cycle)&&Array.isArray(x.idol_ids));
+}
+function r138Reason(x){return r138Names[x.card_id]+'：'+x.value+'（第'+x.logical_round+'巡のみ）'}
+function r138Banner(r,rules){
+ show('r138Restrictions',rules.length>0);
+ setMarkup('r138Restrictions',rules.length?'<strong>⚠ 現在の指名制限</strong>'+rules.map(x=>'<div class="r138Line">'+esc(r138Reason(x))+'</div>').join(''):'');
+}
+function r138NoticeMarkup(x){
+ return '<div class="fxLabel">指名制限発動！</div><div class="r137Card" data-cat="3"><small>TRAP</small><span class="r137Icon" aria-hidden="true">⚠</span><strong>'+esc(r138Names[x.card_id])+'</strong></div><div class="r137LossReason">'+esc(x.source?x.source+'から妨害を受けました':'指名制限が発動しました')+'</div><div class="r138RestrictionValue"><small>指名禁止'+esc(r138Kind[x.kind]||'対象')+'</small>'+esc(x.value)+'</div><div class="r137LossReason">第'+Number(x.logical_round)+'巡終了まで指名できません</div>';
+}
 function renderIdols(me){
  if(!idolsReady){setMarkup('idolList','<p class="muted">メンバーデータを取得中です…</p>');return;}
  const q=$('idolSearch').value.trim().toLowerCase(),g=$('groupFilter').value;
@@ -1337,14 +1359,22 @@ function renderIdols(me){
  const blocked=new Set(roomState.battle_beta&&cpuLocal?.betaRestrictions?.length?betaBlockedIds(me):[]);
  const appearanceBlocked=new Set(roomState.battle_beta&&!cpuLocal?(roomState.v55?.appearance_invalidations||[]).filter(a=>a.player_id===me.id&&a.idol_id&&Number(a.logical_round)===Number(roomState.logical_round??roomState.v55.logical_round)&&Number(a.physical_round)>=Number(roomState.round_no)-Number(roomState.retry_no||0)&&Number(a.physical_round)<=Number(roomState.round_no)).map(a=>a.idol_id):[]);
  for(const id of appearanceBlocked)blocked.add(id);
+ const r138Active=r138Rules(roomState),r138ById=new Map();
+ for(const rule of r138Active)for(const id of rule.idol_ids){blocked.add(id);if(!r138ById.has(id))r138ById.set(id,[]);r138ById.get(id).push(rule)}
+ r138Banner(roomState,r138Active);
  const eligible=eligibleIdols();
  const available=eligible.filter(i=>!blocked.has(i.id)&&(!taken.has(i.id)||betaHiddenId(i.id)));
  const rolePreview=r135Assist(me,available);
  const list=eligible.filter(i=>(!g||i.group_name===g)&&matchesColor(i,selectedColor)&&(!q||i.name.toLowerCase().includes(q)||i.group_name.toLowerCase().includes(q)));
  const filterKey=JSON.stringify([q,g,selectedColor,session?.code]);if(filterKey!==idolFilterKey){idolFilterKey=filterKey;idolPageSize=24;}
- if(!setMarkup('idolList',list.slice(0,idolPageSize).map(i=>`<button class="idol" ${blocked.has(i.id)||taken.has(i.id)&&!betaHiddenId(i.id)?'disabled':''} data-id="${i.id}" style="${roomState.pending_idol===i.id?'outline:3px solid #FFD600':''}">${portrait(i)}${esc(i.name)}<small>${esc(i.group_name)}${appearanceBlocked.has(i.id)?' · 出演順変更・今巡指名不可':blocked.has(i.id)?' · 規制対象':taken.has(i.id)&&!betaHiddenId(i.id)?' · 指名済み':''}</small>${rolePreview&&(!blocked.has(i.id)&&(!taken.has(i.id)||betaHiddenId(i.id)))?r135PreviewChip(rolePreview.get(i.id)):''}</button>`).join('')+(list.length>idolPageSize?'<button type="button" id="moreIdols" class="secondary" style="grid-column:1/-1">さらに24人表示</button>':'')||'<p class="muted">該当するメンバーがいません。</p>'))return;
+ if(!setMarkup('idolList',list.slice(0,idolPageSize).map(i=>`<button class="idol${r138ById.has(i.id)?' r138Restricted':''}" ${blocked.has(i.id)||taken.has(i.id)&&!betaHiddenId(i.id)?'disabled':''} data-id="${i.id}" style="${roomState.pending_idol===i.id?'outline:3px solid #FFD600':''}">${portrait(i)}${esc(i.name)}<small>${esc(i.group_name)}${r138ById.has(i.id)?'':appearanceBlocked.has(i.id)?' · 出演順変更・今巡指名不可':blocked.has(i.id)?' · 規制対象':taken.has(i.id)&&!betaHiddenId(i.id)?' · 指名済み':''}</small>${r138ById.has(i.id)?'<span class="r138MemberBlock">'+r138ById.get(i.id).map(x=>esc(r138Names[x.card_id])).join('・')+'<br>今巡 指名不可</span>':''}${rolePreview&&(!blocked.has(i.id)&&(!taken.has(i.id)||betaHiddenId(i.id)))?r135PreviewChip(rolePreview.get(i.id)):''}</button>`).join('')+(list.length>idolPageSize?'<button type="button" id="moreIdols" class="secondary" style="grid-column:1/-1">さらに24人表示</button>':'')||'<p class="muted">該当するメンバーがいません。</p>'))return;
  if($('moreIdols'))$('moreIdols').onclick=()=>{idolPageSize+=24;renderIdols(me)};
- $('idolList').querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{if(pickBusy||dialogResolve)return;pickBusy=true;const current=session,round=roomState.round_no,id=b.dataset.id;try{if(betaHiddenId(id)){await gameDialog('このメンバーはすでに獲得されています。','指名できません','OK',false);return;}await rpc('select_draft_pick',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});const yes=await gameDialog((idols.find(i=>i.id===id)?.name||b.textContent)+' を指名しますか？\n時間切れ時は選択中のメンバーを自動確定します。'+r135ConfirmText(rolePreview?.get(id)),'指名確認','指名確定');if(yes&&session===current&&roomState?.round_no===round&&roomState?.status==='playing')await rpc('submit_draft_pick_timed',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});await refreshRoom()}catch(e){fail(e);try{await refreshRoom()}catch{}}finally{pickBusy=false}});
+ $('idolList').querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{if(pickBusy||dialogResolve)return;pickBusy=true;const current=session,round=roomState.round_no,id=b.dataset.id;try{if(betaHiddenId(id)){await gameDialog('このメンバーはすでに獲得されています。','指名できません','OK',false);return;}await rpc('select_draft_pick',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});const yes=await gameDialog((idols.find(i=>i.id===id)?.name||b.textContent)+' を指名しますか？\n時間切れ時は選択中のメンバーを自動確定します。'+r135ConfirmText(rolePreview?.get(id)),'指名確認','指名確定');if(yes&&session===current&&roomState?.round_no===round&&roomState?.status==='playing')await rpc('submit_draft_pick_timed',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});await refreshRoom()}catch(e){
+ if(r135Enabled(roomState)&&String(e?.message||e).includes('ペンライト規制対象のため指名できません')){
+  try{await refreshRoom()}catch{}
+  if(session===current){const reasons=r138Rules(roomState).filter(x=>x.idol_ids.includes(id));await gameDialog(reasons.length?reasons.map(r138Reason).join('\n')+'\n別のメンバーを選んでください。':'現在の指名制限により選択できません。別のメンバーを選んでください。','指名制限','閉じる',false)}
+ }else{fail(e);try{await refreshRoom()}catch{}}
+ }finally{pickBusy=false}});
 }
 $('r135PredictToggle').onchange=()=>{if(roomState&&session)renderIdols(roomState.players.find(p=>p.id===session.player_id));};
 $('idolSearch').oninput=()=>{if(roomState)renderIdols(roomState.players.find(p=>p.id===session.player_id))};
@@ -1682,6 +1712,16 @@ const Concert55=(()=>{
      add('cardLoss',r137OutcomeMarkup(outcome,master[outcome.card_id]),1950,'#ff243c');
      seen.push(outcome.id);try{sessionStorage.setItem(storageKey,JSON.stringify(seen.slice(-100)))}catch{}
     }
+   }
+  }
+  if(!end&&!active&&!queue.length&&!document.hidden&&!document.querySelector('dialog[open]')&&!r.battles?.length){
+   const rules=r138Rules(r),storageKey='r138-restrictions:'+s.code+':'+s.player_id;
+   let seen=[];try{seen=JSON.parse(sessionStorage.getItem(storageKey)||'[]')}catch{}
+   if(!Array.isArray(seen))seen=[];
+   const rule=rules.find(x=>!seen.includes(x.id)&&!state.seen.has('restriction/'+x.id));
+   if(rule&&once('restriction/'+rule.id)){
+    add('restriction',r138NoticeMarkup(rule),2100,'#ff719a');
+    seen.push(rule.id);try{sessionStorage.setItem(storageKey,JSON.stringify(seen.slice(-100)))}catch{}
    }
   }
   if(v.registered){
