@@ -1035,7 +1035,7 @@ function updateTimers(){
  document.body.classList.remove('battle-active');
  $('fixedTimer').classList.remove('battle-alert','pick-needed');
  show('fixedTimerNotice',false);show('fixedTimerJump',false);
- $('fixedTimerLabel').textContent=$('roundNo').textContent+' · '+(roomState.v55?.error?(roomState.v55.errorStage==='processing'?'処理再試行中':'再取得中'):roomState.v55?.optional?.blocking?'回答待ち':'カード処理中');
+ $('fixedTimerLabel').textContent=$('roundNo').textContent+' · '+(roomState.v55?.error?(roomState.v55.errorStage==='processing'?'処理再試行中':'再取得中'):roomState.v55?.fire_waiting===true?'炎上じゃんけん':roomState.v55?.optional?.blocking?'回答待ち':'カード処理中');
  $('fixedTimerValue').textContent='';$('fixedTimerFill').style.width='0%';$('fixedTimer').style.color='white';return
  }
  const remaining=d=>Math.max(0,Math.ceil((Date.parse(d)-Date.now()-clockOffset)/1000));
@@ -1093,7 +1093,7 @@ function renderGame(){
  notice.hidden=!me.forced_retired&&!((r.is_random_match||r.battle_random)&&me.missed_rounds===1&&!me.is_done);
  notice.textContent=me.forced_retired?'2巡連続で指名がなかったため、強制リタイアとなりました。':'前巡で指名がありませんでした。次の巡も未指名の場合は強制リタイアとなります。';
  if(!V55.blocked(r))renderBattles(r);
- if(V55.blocked(r)){show('battleArea',false);show('pickArea',false);show('stopGame',false);msg('gameMessage',r.v55?.error?(r.v55.errorStage==='processing'?'カード処理を再試行中…':'カード情報を再取得中…'):'カード処理中です');return;}
+ if(V55.blocked(r)){show('battleArea',false);show('pickArea',false);show('stopGame',false);msg('gameMessage',r.v55?.error?(r.v55.errorStage==='processing'?'カード処理を再試行中…':'カード情報を再取得中…'):r.v55?.fire_waiting===true?'炎上じゃんけんの回答待ちです':'カード処理中です');return;}
  if((r.battles||[]).length){show('pickArea',false);show('stopGame',false);msg('gameMessage','競合のじゃんけん中！');return;}
  const submitted=(r.submitted_player_ids||[]).includes(me.id);
  const active=!me.is_done&&me.team.length<maxTeam(r);
@@ -1509,7 +1509,8 @@ async function sync(r,s,seq){
  if(v?.registered)verified=v;
  if(!v?.registered||s!==session||seq!==refreshSeq||paused||busy||r.status!=='playing')return;
 
- if(!question(v)&&!v.optional?.blocking&&!r.players?.find(p=>p.id===s.player_id)?.forced_retired&&(processing(v)||r.submitted_player_ids?.includes(s.player_id)||r.battles?.length)){
+ // R133: 新しいUI APIは本人の炎上受付を直接返す。旧SQLだけ従来の取得へフォールバック。
+ if(!Object.hasOwn(v,'fire_waiting')&&!question(v)&&!v.optional?.blocking&&!r.players?.find(p=>p.id===s.player_id)?.forced_retired&&(processing(v)||r.submitted_player_ids?.includes(s.player_id)||r.battles?.length)){
  try{const fire=await call(s,'beta_v55_get_my_fire');if(fire?.physical_round===r.round_no)v.fire=fire}
  catch(e){v.fireError=true;console.warn('炎上の受付情報を取得できません',e.message)}
  }
@@ -1533,7 +1534,7 @@ async function sync(r,s,seq){
 }
 function lock(r,v){
  const me=r.players.find(p=>p.id===session?.player_id);
- return !!v.error||!me||v.logical_round>9||r.status!=='playing'||v.phase!=='picking'||r.retry_no||r.battles?.length||me.is_done||me.forced_retired||v.banned||v.optional?.blocking||r.submitted_player_ids?.includes(me.id)||!left(r.pick_deadline)||v.hand?.cards?.some(h=>h.state==='delayed')
+ return !!v.error||!me||v.logical_round>9||r.status!=='playing'||v.phase!=='picking'||v.fire_waiting===true||r.retry_no||r.battles?.length||me.is_done||me.forced_retired||v.banned||v.optional?.blocking||r.submitted_player_ids?.includes(me.id)||!left(r.pick_deadline)||v.hand?.cards?.some(h=>h.state==='delayed')
 }
 async function send(n,a){
  if(busy||owner!==session||paused)return;
@@ -1592,7 +1593,7 @@ function draw(r,el){
  if(!v?.registered){el.onclick=null;close();el.textContent=v?.error?'カード情報を取得できません。自動で再試行します。':'オンラインβ · V55未登録';return}
  const q=v.error?null:question(v),blocked=lock(r,v)||!!q,cards=v.hand?.cards||[],sets=v.sets||[];
  if(prompt&&!q||!prompt&&key&&(!key.startsWith(r.round_no+'/')||blocked&&modal.querySelector('button[data-set]')))close();
- const status=v.error?(v.errorStage==='processing'?'カード処理を再試行中…（取得済み情報）':'カード情報を再取得中…（前回取得時の情報）'):q?'回答してください':v.optional?.blocking?'参加者の回答待ち':processing(v)?'カード効果を処理中…':r.status==='waiting'?'開始後に配布':r.status==='finished'?'終了':v.banned?'出禁中':blocked?'SET受付終了':'指名前にカードを選択';
+ const status=v.error?(v.errorStage==='processing'?'カード処理を再試行中…（取得済み情報）':'カード情報を再取得中…（前回取得時の情報）'):q?'回答してください':v.fire_waiting===true?'炎上 · 他の参加者の回答待ち':v.optional?.blocking?'参加者の回答待ち':processing(v)?'カード効果を処理中…':r.status==='waiting'?'開始後に配布':r.status==='finished'?'終了':v.banned?'出禁中':blocked?'SET受付終了':'指名前にカードを選択';
  const html='<div class="vhead"><strong>MY CARDS</strong><b>'+esc(v.points?.[session.player_id]??'—')+' pt</b></div><p>'+status+(v.hiked?' · 消費pt ×2':'')+'</p><div class="vgrid">'+cards.map((h,i)=>{
  const m=master[h.card_id];if(!m)return '';
  const set=sets.some(s=>s.slot===h.slot);
@@ -1709,7 +1710,9 @@ const practice=(()=>{
   try{
    await ensureIdols();
    const tasks=bots.filter(bot=>r.players.some(p=>p.id===bot.player_id&&!p.forced_retired));
-   const fireCheck=!!((r.submitted_player_ids?.includes(s.player_id)||r.v55.fire?.window_open)&&Date.now()-state.last>4000);
+   // R133: 人間の回答が完了しても、残りのCPUの炎上受付は継続して処理する。
+    const fireWaiting=Object.hasOwn(r.v55,'fire_waiting')?r.v55.fire_waiting===true:!!(r.submitted_player_ids?.includes(s.player_id)||r.v55.fire?.window_open);
+    const fireCheck=fireWaiting&&Date.now()-state.last>4000;
    if(fireCheck)state.last=Date.now();
    async function act(bot){
     if(!current())return;
@@ -1721,7 +1724,7 @@ const practice=(()=>{
      return z
     };
     const roll=()=>random(['rock','scissors','paper']);
-    const canPick=r.v55.phase==='picking'&&!inCards&&!optional&&!r.battles?.length&&!p.is_done&&p.team.length<9&&(!r.retry_ids||r.retry_ids.includes(id))&&!r.submitted_player_ids?.includes(id)&&left(r.pick_deadline)>0;
+    const canPick=r.v55.phase==='picking'&&r.v55.fire_waiting!==true&&!inCards&&!optional&&!r.battles?.length&&!p.is_done&&p.team.length<9&&(!r.retry_ids||r.retry_ids.includes(id))&&!r.submitted_player_ids?.includes(id)&&left(r.pick_deadline)>0;
     if(!optional&&!inCards){
      for(const b of r.battles||[]){
       const k=[id,b.idol_id,b.attempt].join('/');
@@ -1745,7 +1748,7 @@ const practice=(()=>{
       if(name==='respond_beta_optional_action')answer=opts[step()<(level==='EASY'?.45:.93)?0:1];
       await sendBot(name,{...args,...answer[1]});changed=true;return
      }
-     if(canPick&&v.phase==='picking'&&!v.optional?.blocking){
+     if(canPick&&v.phase==='picking'&&v.fire_waiting!==true&&!v.optional?.blocking){
       const avoid=state.avoid.get(id)||new Set();state.avoid.set(id,avoid);
       const i=pick(p,r,bot,level,avoid);
       if(!i)return;
@@ -1812,7 +1815,7 @@ const practice=(()=>{
  return {start,run}
 })();
 
-return {practice,draw,sync,timer,stage:(r,s)=>Concert55.watch(r,s,master),blocked:r=>r.battle_beta&&!cpuLocal&&(r.v55?.error||processing(r.v55)||r.v55?.optional?.blocking||r.v55?.registered&&question(r.v55))}
+return {practice,draw,sync,timer,stage:(r,s)=>Concert55.watch(r,s,master),blocked:r=>r.battle_beta&&!cpuLocal&&(r.v55?.error||processing(r.v55)||r.v55?.fire_waiting===true||r.v55?.optional?.blocking||r.v55?.registered&&question(r.v55))}
 })();
 
 window.__draftCardTimer=V55.timer;
