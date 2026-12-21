@@ -522,6 +522,32 @@ body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3p
 .r135PickDelta.r135Loss{background:#760b2c;color:#ffdfdf;border-color:#ff99a5}
 .r135PickDelta.r135Neutral{background:#ffffff18;color:inherit}
 </style>
+<style id="r136DuelStyle">
+.r136DuelExplain{margin:11px 0 13px;background:#57082f80;border:1px solid #ffffff44;padding:10px;border-radius:12px;color:#fff;font-size:13px;line-height:1.4}
+.r136DuelOpponent{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.r136DuelOpponent b{font-size:16px;color:#fff}
+.r136DuelOpponent span{color:#ffe3ae;font-size:11px}
+.r136DuelOutcome{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #ffffff30}
+.r136DuelOutcome b{flex:0 0 49px;white-space:nowrap}
+.r136DuelOutcome.good b{color:#ffe48a}.r136DuelOutcome.bad b{color:#ffc2c5}.r136DuelOutcome.neutral b{color:#fff}
+.r136DuelOutcome span{font-weight:600}
+.r136DuelTotal,.r136DuelFoot{font-size:11px!important;color:#ffdaed;margin:6px 0 0!important;line-height:1.4}
+</style>
+<style id="r137CardLossStyles">#fx55[data-scene="cardLoss"] article{animation:cut55 .25s both}
+#fx55 .r137Card{position:relative;isolation:isolate;width:min(54vw,205px);aspect-ratio:4/5;margin:12px auto 16px;padding:12px;display:grid;grid-template-rows:auto 1fr auto;align-items:center;border:3px double #ffdf91;border-radius:14px;box-shadow:0 8px 20px #0009,0 0 18px #fff4;background:linear-gradient(145deg,#a66d22,#42280a);color:#fff8dd}
+#fx55 .r137Card[data-cat="2"]{background:linear-gradient(145deg,#267ca0,#20213f);border-color:#a6e7ff;color:#d4f6ff}
+#fx55 .r137Card[data-cat="3"]{background:linear-gradient(145deg,#b83a63,#47152c);border-color:#ffb0cb;color:#ffe0ed}
+#fx55 .r137Card[data-cat="4"]{background:linear-gradient(145deg,#9b57cb,#33184d);border-color:#dfb3ff}
+#fx55 .r137Card small{text-align:left;font-size:11px;letter-spacing:1px;font-weight:800}
+#fx55 .r137Card .r137Icon{font-size:clamp(35px,11vw,65px);text-shadow:0 0 16px currentColor}
+#fx55 .r137Card strong{padding:8px 0;color:#fff;font-size:clamp(15px,4.7vw,21px);border-top:1px solid #ffffff65}
+#fx55 .r137Stamp{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-13deg);border:5px double #ff555d;color:#ff414c;background:#2d0715e8;border-radius:8px;white-space:nowrap;padding:8px 15px;font-size:clamp(30px,9vw,44px);font-weight:950;text-shadow:0 2px 2px #390209,0 0 12px #ff4c3366;box-shadow:0 0 0 3px #ffb3b344,0 8px 14px #0007;animation:r137StampHit .65s cubic-bezier(.35,.02,.3,1.1) both}
+@keyframes r137StampHit{0%,27%{opacity:0;transform:translate(-50%,-50%) rotate(-13deg) scale(2.1)}52%{opacity:1;transform:translate(-50%,-50%) rotate(-13deg) scale(.95)}72%{transform:translate(-50%,-50%) rotate(-13deg) scale(1.06)}100%{opacity:1;transform:translate(-50%,-50%) rotate(-13deg) scale(1)}}
+#fx55 .r137LossReason{font-size:clamp(14px,4.4vw,20px);line-height:1.5;max-width:93%;margin:6px auto;color:#ffebef}
+#fx55 .r137LossReason b{display:block;color:#ffc59d;font-size:1.16em;margin:4px auto}
+#betaHandView .r137LostLabel{font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){#fx55 .r137Stamp{animation:none!important}}
+</style>
 </head>
 <body><div id="fixedTimer" class="hidden" role="timer" aria-label="残り時間"><div id="fixedTimerNotice" class="hidden" style="font-size:19px;font-weight:800;text-align:center;color:#ffe45c"></div><div id="fixedTimerLine"><span id="fixedTimerLabel"></span><span id="fixedTimerValue"></span></div><div id="fixedTimerTrack"><div id="fixedTimerFill"></div></div><button id="fixedTimerJump" class="hidden" type="button">じゃんけん画面へ移動 ↓</button></div><main>
 <header class="stage">
@@ -1572,6 +1598,26 @@ function betaRecordPoints(){const c=cpuLocal,r=roomState;if(!c?.betaState)return
 function rPlayerById(id){return roomState?.players.find(p=>p.id===id);}
 function betaPointMarkup(c){const logs=c.betaPointLog||[],entry=logs.find(x=>x.key===c.betaPointRound)||logs.at(-1),fmt=n=>(n>0?'+':'')+n+'pt';return `<details id="betaPointDetails" ${c.betaPointOpen?'open':''}><summary>POINT LOG（獲得pt履歴）</summary>${!entry?'<p>第1巡終了後に表示されます。</p>':`<select id="betaPointRound" aria-label="表示する巡">${logs.map(x=>`<option value="${x.key}" ${x===entry?'selected':''}>${x.cycle===2?'組閣後 ':''}第${x.round}巡</option>`).join('')}</select>${entry.players.filter(p=>roomState.status==='finished'||p.id===session?.player_id).map(p=>`<div style="border:1px solid currentColor;border-radius:10px;padding:10px;margin:8px 0"><strong>${esc(p.name)}${p.id==='human'?'（自分）':''}</strong>${p.unavailable?'<p>集計不可</p>':`<div style="font-weight:bold">今巡の増減：${fmt(p.net)} ／ 合計：${p.total}pt</div>${betaHiddenPlayer(rPlayerById(p.id))?'<div>内訳：非公開</div>':p.items.length?p.items.map(x=>`<div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(x.name)}</span><strong>${fmt(x.pt)}</strong></div>`).join(''):'<div>ポイント増減なし</div>'}`}</div>`).join('')}`}</details>`;}
 function betaDetail(name){const i=betaCards.flat().indexOf(name);let d=document.getElementById('betaDetailDialog');if(!d){d=document.createElement('dialog');d.id='betaDetailDialog';d.style.cssText='width:min(90vw,420px);max-height:80vh;overflow:auto;border:2px solid #d4af37;border-radius:16px;padding:20px;background:var(--panel);color:white';document.body.appendChild(d);}d.innerHTML=`<h3>${esc(name)}</h3><p>${['得点系','特殊能力系','妨害系'][Math.floor(i/15)]} ／ 消費 ${['組閣','タイテ非公開'].includes(name)&&roomState?.battle_beta?betaCost(name):betaCosts[i]}pt</p><p>${esc(betaDescriptions[i]||'')}</p>${betaSupported.has(name)?'':'<p>※効果は未実装（予定仕様）</p>'}<button type="button" style="width:100%;background:#a51f63;color:white" >閉じる</button>`;d.querySelector('button').onclick=()=>d.close();if(!d.open)d.showModal();}
+function r137OutcomeMarkup(e,m){
+ const cat=Number(m?.category)||1;
+ const icon=({1:'★',2:'✦',3:'⚠',4:'♛'})[cat]||'★';
+ const kind=e.kind==='blocked'?'無効':e.kind==='reflected'?'反射':'失効';
+ const card=e.card_name||m?.name||'カード';
+ const reason=e.cause||'発動前に失効';
+ return '<div class="fxLabel">CARD '+(kind==='無効'?'BLOCKED':kind==='反射'?'REFLECTED':'LOST')+'</div>'+
+ '<div class="r137Card" data-cat="'+cat+'"><small>'+(['','POINT','SKILL','TRAP','RESET'][cat]||'CARD')+'</small><span class="r137Icon" aria-hidden="true">'+icon+'</span><strong>'+esc(card)+'</strong><span class="r137Stamp">'+kind+'！</span></div>'+
+ '<div class="r137LossReason"><b>'+esc(reason)+'</b>'+esc(e.detail||'このカードの効果は発動しません。')+'</div>';
+}
+function r137CardEvent(v,h){
+ if(!Array.isArray(v?.card_outcomes))return null;
+ return [...v.card_outcomes].reverse().find(e=>Number(e.slot)===Number(h.slot)&&Number(e.card_id)===Number(h.card_id)&&((h.state==='lost'&&e.kind==='lost')||(h.state==='used'&&e.kind==='blocked'&&Number(e.physical_round)>=Number(v.round_no)-1)))||null;
+}
+function r137EventStatus(v,h){
+ const e=r137CardEvent(v,h);
+ if(!e)return '';
+ return (e.kind==='blocked'?'無効':'失効')+'（'+(e.cause||'理由未確認')+'）';
+}
+
 const Concert55=(()=>{
  const root=$('fx55'),panel=root.querySelector('article'),armed=new WeakSet();
  let owner=null,state,queue=[],timer,active=false;
@@ -1625,6 +1671,19 @@ const Concert55=(()=>{
   const started=!state.round&&!end&&first;
   if(started&&!document.hidden)opening();
   state.round=round;
+  if(r135Enabled(r)&&Array.isArray(v.card_outcomes)){
+   if(!state.r137Start)state.r137Start=Number(r.round_no)||1;
+   const storageKey='r137-outcomes:'+s.code+':'+s.player_id;
+   let seen=[];try{seen=JSON.parse(sessionStorage.getItem(storageKey)||'[]')}catch{}
+   if(!Array.isArray(seen))seen=[];
+   if(!active&&!queue.length&&!document.hidden&&!document.querySelector('dialog[open]')&&!r.battles?.length){
+    const outcome=v.card_outcomes.find(e=>e.id&&Number(e.physical_round)>=state.r137Start-1&&!seen.includes(e.id)&&!state.seen.has('loss/'+e.id));
+    if(outcome&&once('loss/'+outcome.id)){
+     add('cardLoss',r137OutcomeMarkup(outcome,master[outcome.card_id]),1950,'#ff243c');
+     seen.push(outcome.id);try{sessionStorage.setItem(storageKey,JSON.stringify(seen.slice(-100)))}catch{}
+    }
+   }
+  }
   if(v.registered){
    const hand=v.hand?.cards||[],sets=new Set((v.sets||[]).map(x=>x.slot));
    const el=$('betaHandView');el.classList.add('fxActive');
@@ -1652,7 +1711,8 @@ const Concert55=(()=>{
    for(const a of v.attack?.attacks||[])if(a.can_answer&&!a.result&&once('attack/'+(a.set_id||frame+a.card_name)))events.push(a.card_name);
    for(const name of new Set(events)){
     const m=Object.values(master).find(x=>x.name===name);
-    if(m&&once('cut/'+frame+'/'+name))cut(m)
+    const blocked=r135Enabled(r)&&v.card_outcomes?.some(e=>e.card_name===name&&Number(e.physical_round)===Number(r.round_no)&&['lost','blocked'].includes(e.kind));
+    if(m&&!blocked&&once('cut/'+frame+'/'+name))cut(m)
    }
   }
   for(const b of r.battles||[])if(b.players.includes(s.player_id)&&!b.submitted.includes(s.player_id)&&once('vs/'+frame+'/'+b.idol_id+'/'+b.attempt)){
@@ -1689,6 +1749,22 @@ let busy=false,key='',owner=null,until=0,notice='',prompt=false;
 const call=(s,n,a={})=>rpc(n,{p_code:s.code,p_token:s.token,...a}), left=t=>Math.max(0,Math.ceil((Date.parse(t)-Date.now()-clockOffset)/1000)),processing=v=>['pre_cards','post_cards'].includes(v?.phase);
 function close(){modal.classList.remove('fxDanger','fxVS');modal.close();key='';prompt=false;modal.innerHTML=''}
 function reset(){close();notice='';until=0;owner=null}
+function r136DuelExplanation(d,playerId){
+ if(!d||playerId!==d.attacker_id&&playerId!==d.defender_id)return '';
+ const attacker=playerId===d.attacker_id;
+ const other=attacker?d.defender_name:d.attacker_name;
+ const raw=Number(d.defender_pt),amount=Number.isFinite(raw)?Math.min(10,Math.max(0,raw)):10;
+ const total=Number(d.total_stolen_pt)||0;
+ const row=(label,detail,kind)=>'<div class="r136DuelOutcome '+kind+'"><b>'+label+'</b><span>'+detail+'</span></div>';
+ return '<div class="r136DuelExplain"><div class="r136DuelOpponent"><b>'+esc(other||'対戦相手')+'</b><span>'+(attacker?'あなたが使用者':'あなたが対象者')+' · 第'+Number(d.attempt||1)+'戦</span></div>'+
+ (attacker
+ ?row('勝ち','+'+amount+'pt獲得・'+(raw<=amount?'対戦終了':'再戦'),'good')+row('負け','追加のpt移動なし・終了','neutral')
+ :row('勝ち','追加のpt移動なし・防衛成功・終了','good')+row('負け','−'+amount+'pt・'+(raw<=amount?'対戦終了':'再戦'),'bad'))+
+ row('あいこ','pt移動なし・再戦','neutral')+
+ (total>0?'<p class="r136DuelTotal">この対戦で'+(attacker?'獲得済み +':'失ったpt −')+total+'pt</p>':'')+
+ '<p class="r136DuelFoot">使用者が負けるか、対象者が0ptになると終了。時間切れは自動で手を選びます。</p></div>';
+}
+
 function question(v){
  const a=v.attack?.attacks?.find(x=>x.can_answer&&left(x.deadline_at));
  if(a)return [a.card_name+'を受けました',a.deadline_at,'beta_v55_submit_attack_defense',{p_round:a.physical_round,p_set_id:a.set_id},[...(a.defense_options||[]).map(x=>[x.name+' · '+x.required_pt+'pt',{p_defense_slot:x.slot}]),['防御しない',{p_defense_slot:null}]]];
@@ -1799,7 +1875,8 @@ function draw(r,el){
  const html='<div class="vhead"><strong>MY CARDS</strong><b>'+esc(v.points?.[session.player_id]??'—')+' pt</b></div><p>'+status+(v.hiked?' · 消費pt ×2':'')+'</p><div class="vgrid">'+cards.map((h,i)=>{
  const m=master[h.card_id];if(!m)return '';
  const set=sets.some(s=>s.slot===h.slot);
- return '<button type="button" class="vc '+(set?'vset':'')+'" data-i="'+i+'" data-cat="'+m.category+'" data-spent="'+['used','lost'].includes(h.state)+'"><span class="v55-card-top"><span>'+['','POINT','SKILL','TRAP','RESET'][m.category]+'</span><span class="v55-card-cost">'+esc(cost(m,v))+'</span></span><span class="v55-emblem" aria-hidden="true"></span><strong>'+esc(m.name)+'</strong><small class="v55-card-status">'+(set?'✓ SET':({used:'使用済み',lost:'消失',delayed:'遅延',active:'発動中'})[h.state]||({set:'詳細を見る',optional:'任意発動',automatic:'自動発動'})[m.trigger_type])+'</small></button>'
+ const outcomeStatus=r135Enabled(r)?r137EventStatus(v,h):'';
+ return '<button type="button" class="vc '+(set?'vset':'')+'" data-i="'+i+'" data-cat="'+m.category+'" data-spent="'+['used','lost'].includes(h.state)+'"><span class="v55-card-top"><span>'+['','POINT','SKILL','TRAP','RESET'][m.category]+'</span><span class="v55-card-cost">'+esc(cost(m,v))+'</span></span><span class="v55-emblem" aria-hidden="true"></span><strong>'+esc(m.name)+'</strong><small class="v55-card-status">'+(outcomeStatus?esc(outcomeStatus):set?'✓ SET':({used:'使用済み',lost:'消失',delayed:'遅延',active:'発動中'})[h.state]||({set:'詳細を見る',optional:'任意発動',automatic:'自動発動'})[m.trigger_type])+'</small></button>'
  }).join('')+'</div>'+(sets.length&&!blocked?'<button type="button" data-undo>SETをすべて取り消す</button>':'')+'<small>'+esc(v.fireError?'炎上の受付を確認できません。再試行します。':notice)+'</small>';
  if(el.dataset.snapshot!==html||!el.querySelector('.vhead')){el.innerHTML=html;el.dataset.snapshot=html;
  const identity=[r.code,v.cycle,...cards.map(h=>h.card_id)].join('/');
@@ -1810,6 +1887,7 @@ function draw(r,el){
  const b=e.target.closest('[data-i]');if(!b)return;
  const h=cards[b.dataset.i],m=master[h.card_id],id=m.card_id,box=open(r.round_no+'/'+h.slot,m.name);
  box.innerHTML='<p>'+esc(desc[id])+'</p><p>第'+m.min_round+'〜'+m.max_round+'巡 · '+cost(m,v)+'</p>';
+ if(r135Enabled(r)){const outcome=r137CardEvent(v,h);if(outcome)box.insertAdjacentHTML('beforeend','<p class="r136DuelExplain"><b>'+esc(r137EventStatus(v,h))+'</b><br>'+esc(outcome.detail||'発動結果')+'</p>');}
  if(m.trigger_type!=='set')box.append(id===15?'自動的に処理されます。':'発動条件を満たすと回答画面が開きます。');
  else if(!blocked&&h.state==='unused'&&v.logical_round>=m.min_round&&v.logical_round<=m.max_round&&!sets.some(x=>x.slot===h.slot)){
  const read=fields(box,id,r,v);
@@ -1825,7 +1903,7 @@ function draw(r,el){
   if(n==='beta_v55_submit_attack_defense')modal.classList.add('fxDanger');
   else if(/janken|my_fire|point_duel/.test(n))modal.classList.add('fxVS')
  }
- box.innerHTML='<p>回答期限まで <strong data-left></strong></p>';for(const [txt,a] of opts)btn(box,txt,()=>{if(left(t))send(n,{...args,...a})})}
+ box.innerHTML='<p>回答期限まで <strong data-left></strong></p>'+(r135Enabled(r)&&n==='beta_online_submit_point_duel_hand'?r136DuelExplanation(v.duel,session.player_id):'');for(const [txt,a] of opts)btn(box,txt,()=>{if(left(t))send(n,{...args,...a})})}
  countdown(t)
  }
 }
