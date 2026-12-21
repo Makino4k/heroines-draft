@@ -173,9 +173,7 @@ button.secondary,#adminPanel>form button,#betaCreate,#adminControls>button{color
 .v55dlg[open],#gameDialog:not(.hidden) .dialogPanel,#results:not(.hidden)>h2,#battleArea:not(.hidden) .notice{animation:reveal .28s ease-out}
 .v55dlg button:not(.secondary){background:#89174e;color:white}
 .v55dlg select{border-color:#985479}
-#fixedTimer{background:#790e46f7;border-color:#ff95c6;box-shadow:0 5px 22px #0004}
-#fixedTimerFill{background:linear-gradient(90deg,#ff58a5,#ffe991)}
-#fixedTimer.battle-alert,#battleArea .notice{background:linear-gradient(120deg,#a52152,#761043);border:1px solid #ffafbd}
+#battleArea .notice{background:linear-gradient(120deg,#a52152,#761043);border:1px solid #ffafbd}
 #battleArea button{color:#fff;background:var(--deep)}
 #roundEffectPanel{background:linear-gradient(120deg,#ae2466,#711040);border-color:#ffd171;box-shadow:0 0 40px #ff509533}
 #results>h2{font-weight:900;color:#fff;font-size:22px;text-align:center;letter-spacing:.08em}
@@ -192,10 +190,10 @@ button.secondary,#adminPanel>form button,#betaCreate,#adminControls>button{color
 @media(min-width:780px){#home #roomStartPanel>.row{max-width:100%}#startCard{padding:24px}.vgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-body a, .vhead b,.vc small,.v55dlg [data-left],#players .player-score,#fixedTimer.pick-needed #fixedTimerLabel,#roundEffectEn,.oshi-join-dialog h3,.oshi-join-dialog #oshi_join label,#bugModeLabel,#bugAdmin>summary,#bugAdmin #bugCount,#bugAdmin h3,#bugAdmin .bug-caption,#bugAdmin small,#bugAdminStatus,#bugAdmin label,#bugAdmin .bug-list-count,.beta-optional-dialog .bo-kicker,.beta-optional-dialog small,.bo-cost strong,.bo-urgent .bo-clock strong{color:white}
+body a, .vhead b,.vc small,.v55dlg [data-left],#players .player-score,#roundEffectEn,.oshi-join-dialog h3,.oshi-join-dialog #oshi_join label,#bugModeLabel,#bugAdmin>summary,#bugAdmin #bugCount,#bugAdmin h3,#bugAdmin .bug-caption,#bugAdmin small,#bugAdminStatus,#bugAdmin label,#bugAdmin .bug-list-count,.beta-optional-dialog .bo-kicker,.beta-optional-dialog small,.bo-cost strong,.bo-urgent .bo-clock strong{color:white}
 #gameDialog .dialogPanel,#bugDialog,#bugAdmin,.oshi-join-dialog,.beta-optional-dialog,#battleRoleList .battle-category,#battleRoleList .battle-yakuman{background:var(--panel);color:white;border:1px solid var(--line)}
-#bugAdmin .bug-row,#bugAdmin .bug-detail,#bugDialog #bugCancel,#dialogCancel,.oshi-join-dialog button.oshi-confirm,#fixedTimerJump,.beta-optional-dialog [data-yes],button.danger,#bugAdmin select,textarea,option{background:var(--deep);color:white;border:1px solid var(--line)}
-body button.bug-open,body button.bug-open:active,body button.beta-art-card,#roundEffect[data-kind] #roundEffectPanel,#fixedTimer.pick-needed,.notice.success,body dialog[style*="background:#fff"],[style*="background:#24131" i],button[style*="background:#000"],a[style*="background:#000"]{background:var(--deep)!important;color:white!important;border-color:var(--line)}
+#bugAdmin .bug-row,#bugAdmin .bug-detail,#bugDialog #bugCancel,#dialogCancel,.oshi-join-dialog button.oshi-confirm,.beta-optional-dialog [data-yes],button.danger,#bugAdmin select,textarea,option{background:var(--deep);color:white;border:1px solid var(--line)}
+body button.bug-open,body button.bug-open:active,body button.beta-art-card,#roundEffect[data-kind] #roundEffectPanel,.notice.success,body dialog[style*="background:#fff"],[style*="background:#24131" i],button[style*="background:#000"],a[style*="background:#000"]{background:var(--deep)!important;color:white!important;border-color:var(--line)}
 #battleRoleList .battle-category h3,#battleRoleList .battle-role-row strong,#battleRoleList .battle-yakuman-head,#bugAdmin .bug-kind,.notice[role=note] strong{color:white!important}
 #bugAdmin .bug-track{background:#ffffff42}
 #game .color-chip[aria-pressed=true],#startCard .start-tabs button[aria-selected=true]{border-color:white;box-shadow:inset 0 -3px white}
