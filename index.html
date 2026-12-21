@@ -226,7 +226,7 @@ body:has(#home:not(.hidden)){isolation:isolate;background:linear-gradient(115deg
 body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3px #83053377)}
 .stage .stage-copy{line-height:1.35;font-weight:850}
 #home>.howto:first-child>summary{background:linear-gradient(#b80751,#89053d);border:1px solid white;border-radius:30px;margin:0 6%;padding:9px;font-size:15px}
-#home #startCard{border:2px solid #fff;box-shadow:0 0 5px white,0 0 15px #ff8fe2,inset 0 0 18px #ffb7e6;background:linear-gradient(115deg,#ff70aeaa,#b00059d9);padding:clamp(9px,3vw,18px);margin:0 1% 14px}
+#home #startCard{padding:clamp(9px,3vw,18px);margin:0 1% 14px}
 #home #startCard .start-tabs{padding:1px;margin-bottom:12px;gap:3px}
 #home #startCard .start-tabs button{border:1px solid #fff;background:linear-gradient(#d31061,#910336);font-size:clamp(12px,3.6vw,17px);padding:8px 0;gap:4px}
 #home #startCard .start-tabs button[aria-selected=true],#home #startCard button.primary{background:linear-gradient(135deg,#ffffff40,transparent 16% 80%,#ffffff17 81% 85%,transparent 86%),linear-gradient(#493840,#070609 53%,#241922)!important;border:2px solid white;box-shadow:0 0 7px white,0 0 11px #ff80cc,inset 0 0 0 2px #ffffff40}
@@ -237,7 +237,7 @@ body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3p
 #home #roomStartPanel>p,#home #roomStartPanel>.notice:last-child{color:#fff!important;background:none;margin:7px 0!important;text-shadow:0 1px 3px #650028;line-height:1.45}
 #home #startCard :is(#createRoom,#joinRoom,#cpuStart){font-size:clamp(18px,5vw,23px);font-weight:900;padding:13px 6px}
 #home #createRoom:after{content:"  »"}
-#home #startCard #resumeCard{background:#79083f;color:#fff;border:1px solid #ffffffb3;border-radius:16px;padding:14px;text-align:center;margin:10px 0 18px}
+#home #startCard #resumeCard{color:#fff;border-radius:16px;padding:14px;text-align:center;margin:10px 0 18px}
 #home #resumeCard strong{font-size:15px}
 #home #resumeCard :is(#resumeCode,#resumeStatus){color:#fff!important;overflow-wrap:anywhere;margin:6px 0 0;line-height:1.5}
 #home #resumeCard #resumeCode{font-size:16px;font-weight:800;letter-spacing:.045em;font-variant-numeric:tabular-nums}
@@ -247,8 +247,8 @@ body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3p
 #home #resumeCard #discardRoom:focus-visible{outline-color:white}
 #home #matchLink{display:none}
 #home:has(>#randomCard:not(.hidden),>#battle_randomCard:not(.hidden)) #matchLink{display:block;margin:14px auto 2px;width:96%;padding:9px 1px;color:white;background:linear-gradient(#403741,#080509);border:2px solid gold;border-radius:25px;box-shadow:0 2px #8a490c;font-size:16px}
-#home :is(#randomCard,#battle_randomCard){background:#a11055ed;border:1px solid #fff;margin-top:15px}
-#home #homeLivePromo{background:#920e51ef;padding:14px;border-radius:18px;border:1px solid #fff9}
+#home :is(#randomCard,#battle_randomCard){margin-top:15px}
+#home #homeLivePromo{padding:14px;border-radius:18px}
 
 #fx55{position:fixed;inset:0;z-index:3100;display:grid;place-items:center;overflow:hidden;text-align:center;background:#180118c9;color:#fff;--light:#ff349e;isolation:isolate;animation:fade55 .14s both}
 #fx55[hidden]{display:none}
@@ -299,6 +299,11 @@ body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3p
 #fx55 .fxRank{animation-fill-mode:backwards}
 #fx55 .fxRank b{white-space:nowrap}
 @media(prefers-reduced-motion:reduce){#fx55 .fxHand b{animation:none}}
+
+#home #startCard,#home #startCard #resumeCard,#home #randomCard,#home #battle_randomCard,#home #homeLivePromo{border:2px solid #fff;box-shadow:0 0 5px white,0 0 15px #ff8fe2,inset 0 0 18px #ffb7e6;background:linear-gradient(115deg,#ff70aeaa,#b00059d9);}
+#home #startCard #resumeCard,#home #homeLivePromo,#home :is(#randomCard,#battle_randomCard)>:is(h2,p,label,.draft-nick-heading){color:white;text-shadow:0 1px 3px #73002e}
+#home #startCard #resumeCard #discardRoom{border:1px solid white;background:#8d094799;color:white}
+#home #startCard #resumeCard button,#home #homeLivePromo a{text-shadow:none}
 </style><style id="waitingPassDesign">
 #passHeading{display:none}
 #room.waitingPass #lobbyPass{
