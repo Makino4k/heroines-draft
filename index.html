@@ -299,7 +299,43 @@ body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3p
 #fx55 .fxRank{animation-fill-mode:backwards}
 #fx55 .fxRank b{white-space:nowrap}
 @media(prefers-reduced-motion:reduce){#fx55 .fxHand b{animation:none}}
-</style></head>
+</style><style id="waitingPassDesign">
+#passHeading{display:none}
+#room.waitingPass #lobbyPass{
+ position:relative;isolation:isolate;background:transparent;border:0;box-shadow:none;border-radius:0;
+ color:#2b1121;padding:22px clamp(20px,5.8vw,32px) 24px;filter:drop-shadow(0 7px 7px #77023752);
+ animation:passArrival .34s ease-out both
+}
+@keyframes passArrival{from{opacity:0;transform:translateY(10px) rotate(-1deg)}to{opacity:1;transform:none}}
+#room.waitingPass #lobbyPass:before,#room.waitingPass #lobbyPass:after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-2;
+ background:radial-gradient(#ac744712 .65px,transparent .9px) 0 0/4px 4px,linear-gradient(127deg,#fff9eb,#fffcf8 54%,#fff4e4);
+ --cut:radial-gradient(circle at 0 0,transparent 13px,black 14px) left top/51% 51% no-repeat,radial-gradient(circle at 100% 0,transparent 13px,black 14px) right top/51% 51% no-repeat,radial-gradient(circle at 0 100%,transparent 13px,black 14px) left bottom/51% 51% no-repeat,radial-gradient(circle at 100% 100%,transparent 13px,black 14px) right bottom/51% 51% no-repeat;
+ -webkit-mask:var(--cut);mask:var(--cut)
+}
+#room.waitingPass #lobbyPass:after{inset:7px;z-index:-1;border:1.5px solid #c99238;background:none;border-radius:13px;-webkit-mask:none;mask:none}
+#room.waitingPass #passHeading{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#a20b52;font:italic 800 clamp(16px,4.8vw,24px) Georgia,serif;letter-spacing:.025em;border-bottom:2px dashed #ce508b;padding:0 0 12px;margin:0 0 13px}
+#passHeading i{height:21px;width:32%;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 4px,currentColor 4px 5px,transparent 5px 6px,currentColor 6px 10px,transparent 10px 12px,currentColor 12px 13px,transparent 13px 16px)}
+#room.waitingPass #passHeading:before,#room.waitingPass #passHeading:after{content:"";position:absolute;bottom:-12px;width:11px;height:22px;box-sizing:border-box;background:#eb4797;border:1px solid #c99238}
+#room.waitingPass #passHeading:before{left:calc(-1 * clamp(20px,5.8vw,32px) - 1px);border-radius:0 15px 15px 0;border-left:none}
+#room.waitingPass #passHeading:after{right:calc(-1 * clamp(20px,5.8vw,32px) - 1px);border-radius:15px 0 0 15px;border-right:none}
+#room.waitingPass #lobbyPass>.muted{color:#5f3045;font-weight:650;margin:8px 0}
+#room.waitingPass #roomCodeDisplay{color:#27101c;font-size:clamp(23px,7.5vw,36px);letter-spacing:.1em;line-height:1.25}
+#room.waitingPass #copyRoomCode{color:#fff;background:#8d0947;padding:11px 13px}
+#room.waitingPass #copyRoomStatus,#room.waitingPass #startGameHint{color:#8b1145;font-weight:700}
+#room.waitingPass #shareRoomRecruit{background:linear-gradient(#ba165f,#87083e)!important;color:white!important;box-shadow:0 3px #550328;border:0;border-radius:28px;font-size:clamp(13px,3.7vw,17px)}
+#room.waitingPass #roomMode{margin:14px 0 9px;font-size:15px;overflow-wrap:anywhere}
+#room.waitingPass #roomStatus{background:#ffe5ee;color:#691333;font-weight:750;border:1px solid #f5b2ca}
+#room.waitingPass #lobbyPass>h3{border-top:1px dashed #c99549;padding-top:13px;margin:14px 0 9px}
+#room.waitingPass #players .player{background:linear-gradient(115deg,#9b1051,#6a093a);color:white;border:0;min-width:0;overflow-wrap:anywhere}
+#room.waitingPass #players .player-score{color:#ffeb9e}
+#room.waitingPass #betaHandView{color:#321225}
+#room.waitingPass #startGame:not(:disabled){background:linear-gradient(165deg,#43323a,#090509 55%,#241a1d)!important;color:white!important;border:2px solid #ffda50;border-radius:40px;box-shadow:0 3px #c08219,0 0 9px #ffdc7380;font-size:18px;margin-top:15px}
+#room.waitingPass #startGame:not(:disabled):before{content:"★";display:inline-block;background:#ffdb54;color:#29122b;font-size:14px;line-height:18px;width:32px;transform:rotate(-14deg);margin-right:10px;clip-path:polygon(0 0,100% 0,100% 35%,90% 50%,100% 65%,100% 100%,0 100%,0 65%,10% 50%,0 35%)}
+#room.waitingPass #startGame:not(:disabled):after{content:"　→"}
+#room.waitingPass #lobbyPass button:focus-visible{outline:3px solid #71063f;outline-offset:3px}
+</style>
+</head>
 <body><div id="fixedTimer" class="hidden" role="timer" aria-label="残り時間"><div id="fixedTimerNotice" class="hidden" style="font-size:19px;font-weight:800;text-align:center;color:#ffe45c"></div><div id="fixedTimerLine"><span id="fixedTimerLabel"></span><span id="fixedTimerValue"></span></div><div id="fixedTimerTrack"><div id="fixedTimerFill"></div></div><button id="fixedTimerJump" class="hidden" type="button">じゃんけん画面へ移動 ↓</button></div><main>
 <header class="stage">
 <div class="fanmade-label">非公式ファンメイドゲーム</div>
@@ -394,7 +430,8 @@ body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3p
 
 <section id="room" class="hidden">
 <button id="leaveHome" class="secondary" style="width:100%">← ホームに戻る</button><button type="button" class="secondary bug-open" style="width:100%;margin-top:8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V3m0 1c5-5 11 5 16 0v11c-5 5-11-5-16 0"/></svg> 不具合を報告する</button>
-<div class="card">
+<div class="card" id="lobbyPass">
+<div id="passHeading" aria-hidden="true"><span>★ ADMIT ONE</span><i></i></div>
 <div class="muted">ルームコード</div><div class="code-row"><div class="bigcode" id="roomCodeDisplay"></div><button type="button" class="secondary" id="copyRoomCode">コピー</button></div><div id="copyRoomStatus" class="copy-status" role="status" aria-live="polite"></div>
 <button type="button" class="primary hidden" id="shareRoomRecruit" style="margin-top:8px">𝕏 ルームコードを投稿する</button><p class="muted">このコードを友達に送って参加してもらおう。</p>
 <p id="roomMode" style="font-weight:bold"></p><p id="botStatus" class="hidden notice" role="status"></p><section id="betaHandView" class="hidden card"></section><details id="standardPointLog" class="card hidden"><summary>POINT LOG（獲得pt履歴）</summary><p class="muted">指名履歴から各巡の得点を再集計します。途中の指名終了時点は履歴にないため、終了ボーナスは最終巡に反映します。</p><label for="standardPointRound">表示する巡</label><select id="standardPointRound"></select><div id="standardPointBody"></div></details>
@@ -730,6 +767,7 @@ function renderRoom(){
    $('battleRoleList').open=r.status==='waiting'&&r.draft_mode==='battle';
  }
 show('home',false);show('room');
+ $('room').classList.toggle('waitingPass',r.status==='waiting');
  $('roomCodeDisplay').textContent=r.code;
  show('shareRoomRecruit',!r.battle_random&&(r.status==='waiting'&&!r.is_random_match || r.status==='waiting'&&r.league_mode==='shuffle'));
  show('botStatus',!!session?.v55Practice&&r.status==='playing');
