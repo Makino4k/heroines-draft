@@ -204,6 +204,21 @@ body button.bug-open,body button.bug-open:active,body button.beta-art-card,#roun
 input,select,textarea{color-scheme:dark}
 .oshi-join-dialog #oshi_join select,details:has(>summary[style*="color:#A51F63" i]),details>summary[style*="color:#A51F63" i]{background:var(--deep)!important;color:white!important}
 </style>
+<style id="home-classic-palette">
+#home>.card,#home #startCard{background:transparent;border-color:#ffffff80;box-shadow:none}
+#home .howto>summary,#home .howto>.card,#home .howto>#randomRules,#home .notice:not(.error):not(.success){background:#a51f63;color:#fff;border-color:#ffffff80}
+#home #roomStartPanel>.notice:last-child{background:#a51f63;color:#fff}
+#home #startCard .start-tabs{background:transparent}
+#home #startCard .start-tabs button{background:#a51f63;color:#fff;border-color:transparent;box-shadow:none}
+#home #startCard .start-tabs button[aria-selected=true]{background:#000;color:#fff}
+#home input,#home select,#home option{background:#fff;color:#171717;border-color:#fff;color-scheme:light;-webkit-text-fill-color:#171717}
+#home input::placeholder{color:#666;-webkit-text-fill-color:#666;opacity:1}
+#home button.primary,#home button.secondary,#home button.danger,#home #homeLivePromo a[style*="background:#000"]{background:#000!important;color:white!important;border-color:transparent;box-shadow:none}
+#home :is(button,input,select,a):focus-visible{outline:3px solid #000;outline-offset:2px}
+#home #startCard .start-tabs button:focus-visible{outline:3px solid #fff;outline-offset:-4px}
+#home :is(#cpuCard,#randomCard,#battle_randomCard)>div[style*="background:#24131" i]{background:#24131f!important;color:#fff!important;border-color:#d4af37!important}
+#home #cpuCard>div:first-child>strong,#home :is(#randomCard,#battle_randomCard)>h2+div>div:first-child,#home #shuffleWaitingCount,#home #battleWaitingCount{color:#ffdc45!important}
+</style>
 </head>
 <body><div id="fixedTimer" class="hidden" role="timer" aria-label="残り時間"><div id="fixedTimerNotice" class="hidden" style="font-size:19px;font-weight:800;text-align:center;color:#ffe45c"></div><div id="fixedTimerLine"><span id="fixedTimerLabel"></span><span id="fixedTimerValue"></span></div><div id="fixedTimerTrack"><div id="fixedTimerFill"></div></div><button id="fixedTimerJump" class="hidden" type="button">じゃんけん画面へ移動 ↓</button></div><main>
 <header class="stage">
