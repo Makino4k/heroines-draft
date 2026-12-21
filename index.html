@@ -556,7 +556,45 @@ body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3p
 #idolList .r138MemberBlock{display:block;color:#ffccdc;font-weight:800;font-size:11px;margin-top:5px;line-height:1.3}
 #fx55 .r138RestrictionValue{background:#71143d;border:1px solid #ffb0cb;border-radius:12px;padding:10px;margin:8px auto;color:#ffe19a;font-size:clamp(17px,5vw,25px);font-weight:850}
 #fx55 .r138RestrictionValue small{display:block;color:white;font-size:13px;font-weight:600}
-</style><style id="r139FireStyles">.r139FireExplain .r139FireNumbers{font-size:13px;font-weight:700;color:#ffdca1;margin:7px 0}.r139FireExplain .r136DuelFoot{font-size:12px;line-height:1.45}.r139FireExplain .r136DuelOutcome{margin:3px 0}</style><style id="r140JankenStyles">.r140Special .r140Target{font-size:14px;color:#fff0c8;margin:8px 0;padding:6px 8px;background:#891a4d;border-radius:7px;overflow-wrap:anywhere}.r140Special .r136DuelOutcome span{font-size:12px;line-height:1.4}.r140Special .r136DuelFoot{font-size:12px;line-height:1.45}</style></head>
+</style><style id="r139FireStyles">.r139FireExplain .r139FireNumbers{font-size:13px;font-weight:700;color:#ffdca1;margin:7px 0}.r139FireExplain .r136DuelFoot{font-size:12px;line-height:1.45}.r139FireExplain .r136DuelOutcome{margin:3px 0}</style><style id="r140JankenStyles">.r140Special .r140Target{font-size:14px;color:#fff0c8;margin:8px 0;padding:6px 8px;background:#891a4d;border-radius:7px;overflow-wrap:anywhere}.r140Special .r136DuelOutcome span{font-size:12px;line-height:1.4}.r140Special .r136DuelFoot{font-size:12px;line-height:1.45}</style><style id="r141ResultStyles">
+#r141ResultPopup{position:fixed;z-index:3200;top:50%;left:50%;transform:translate(-50%,-50%);width:min(88vw,390px);max-height:60dvh;overflow:hidden;pointer-events:none}
+#r141ResultPopup[hidden]{display:none}
+.r141Result{background:linear-gradient(145deg,#a02265,#5a1039);border:2px solid #ffc6e2;border-radius:17px;padding:12px;text-align:center;color:white;margin:7px 0;box-shadow:0 5px 20px #26001b80}
+.r141Result.win{border-color:#ffdd79}.r141Result.loss{border-color:#ff94ae}.r141Tag{font-size:12px;font-weight:750;color:#fff0cf}.r141Win{display:block;font-size:27px;color:#ffe477;margin:4px}.r141Result.loss .r141Win{color:#ffd3dd}.r141Result.draw .r141Win{color:#fff}
+.r141Hands{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:5px;font-size:12px}.r141Hands span{overflow-wrap:anywhere}.r141Hands b{display:block;font-size:17px;margin-top:5px}.r141Effect{margin-top:10px;padding:8px;background:#4a0a2b99;border-radius:8px;font-size:14px;font-weight:800;overflow-wrap:anywhere}
+#r141InlineResult .r141Result{padding:8px;box-shadow:none}#r141InlineResult .r141Win{font-size:21px}#r141InlineResult .r141Effect{font-size:12px}
+.r141History{margin:10px 0 0}.r141History summary{font-weight:750;cursor:pointer}.r141History .r141Win{font-size:20px}.r141History .r141Result{box-shadow:none;padding:8px}
+</style><style id="r142GuideStyles">.r142Guide{margin:14px 0;color:#fff;min-width:0}
+.r142Heading{font-size:15px;margin:8px 0 12px;color:#fff;line-height:1.4}
+.r142Fold{margin:10px 0;border:1px solid #ffe2f1;border-radius:17px;overflow:hidden;background:linear-gradient(145deg,#a72267ed,#781048ef);box-shadow:0 2px 9px #59033348}
+.r142Fold>summary{font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 12px;color:#fff;cursor:pointer;list-style:none;font-size:15px}
+.r142Fold>summary::-webkit-details-marker{display:none}
+.r142Fold>summary::after{content:'＋';color:#ffdf86}
+.r142Fold[open]>summary::after{content:'−'}
+.r142Body{padding:12px;border-top:1px solid #ffffff4a;line-height:1.65;font-size:14px;overflow-wrap:anywhere}
+.r142Body h4{margin:15px 0 8px;color:#ffe49a;font-size:15px;font-weight:800}
+.r142Body p{margin:6px 0 10px;color:#fff;font-size:13px}
+.r142Body ul{margin:7px 0 12px;padding-left:20px}
+.r142Body li{margin-bottom:7px}
+.r142Group{margin:17px 0;padding-top:9px;border-top:1px solid #ffffff50}
+.r142Role,.r142Card{margin:8px 0;padding:11px;background:#640e3eb8;border:1px solid #ffffff55;border-radius:12px;min-width:0}
+.r142Line{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.r142Line strong{font-size:15px;color:#fff}
+.r142Line b{color:#ffe494;font-size:14px;white-space:nowrap}
+.r142Role p,.r142Card p{margin:5px 0 0;line-height:1.6}
+.r142Card{border-left:3px solid #e8bc64}
+.r142Card.type2{border-left-color:#91e3ff}
+.r142Card.type3{border-left-color:#ff95c1}
+.r142Card.type4{border-left-color:#d7b0ff}
+.r142CardMeta,.r142Card small{display:block;font-size:11px;color:#ffe3ef;margin-top:5px}
+.r142Filters{display:grid;grid-template-columns:1fr;gap:8px}
+.r142Filters label{min-width:0;color:#fff;font-size:12px;margin:0}
+.r142Filters input,.r142Filters select{width:100%;min-width:0;margin:4px 0 0;font-size:16px}
+.r142Guide [hidden]{display:none!important}
+.r142Count{font-variant-numeric:tabular-nums}
+@media(min-width:600px){.r142Filters{grid-template-columns:2fr 1fr}}
+</style>
+</head>
 <body><div id="fixedTimer" class="hidden" role="timer" aria-label="残り時間"><div id="fixedTimerNotice" class="hidden" style="font-size:19px;font-weight:800;text-align:center;color:#ffe45c"></div><div id="fixedTimerLine"><span id="fixedTimerLabel"></span><span id="fixedTimerValue"></span></div><div id="fixedTimerTrack"><div id="fixedTimerFill"></div></div><button id="fixedTimerJump" class="hidden" type="button">じゃんけん画面へ移動 ↓</button></div><main>
 <header class="stage">
 <div class="fanmade-label">非公式ファンメイドゲーム</div>
@@ -661,7 +699,7 @@ body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3p
 <h3>参加メンバー</h3><div id="players" class="players"></div>
 <div id="hostControls"><button id="startGame" class="primary" aria-describedby="startGameHint" disabled>ドラフト開始</button><p id="startGameHint" role="status" aria-live="polite" hidden></p></div>
 </div>
-<details class="howto hidden" id="battleHowto"><summary>BATTLE DRAFTの遊び方</summary><div class="card" style="padding:6px"><button type="button" class="battle-guide-image" aria-label="BATTLE DRAFTのルールを拡大" style="display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in" onclick="const d=document.getElementById('battleGuideZoom');d.querySelector('img').src=this.querySelector('img').src;d.querySelector('img').alt=this.querySelector('img').alt;d.showModal()"><img loading="lazy" alt="BATTLE DRAFTのルール" decoding="async" data-src="https://lczrxnfwcnirrqxqdzjc.supabase.co/storage/v1/object/public/idol-images/guides/battle-rules.webp" style="display:block;width:100%;height:auto;border-radius:8px"></button><p style="text-align:center;font-size:12px;margin:8px 0 2px">画像をタップして拡大</p></div></details><details class="howto hidden" id="battleRoleList"><summary>BATTLE DRAFTの役一覧</summary><div class="card" style="padding:6px"><button type="button" class="battle-guide-image" aria-label="BATTLE DRAFTの役一覧（全27種類）を拡大" style="display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in" onclick="const d=document.getElementById('battleGuideZoom');d.querySelector('img').src=this.querySelector('img').src;d.querySelector('img').alt=this.querySelector('img').alt;d.showModal()"><img loading="lazy" alt="BATTLE DRAFTの役一覧（全27種類）" decoding="async" data-src="https://lczrxnfwcnirrqxqdzjc.supabase.co/storage/v1/object/public/idol-images/guides/battle-roles.webp" style="display:block;width:100%;height:auto;border-radius:8px"></button><p style="text-align:center;font-size:12px;margin:8px 0 2px">画像をタップして拡大</p></div></details><details class="howto hidden" id="roomHowto"><summary>遊び方 / HOW TO PLAY</summary><div class="card">
+<div id="r142RoomGuide" class="r142Guide hidden"></div><details class="howto hidden" id="battleHowto"><summary>BATTLE DRAFTの遊び方</summary><div class="card" style="padding:6px"><button type="button" class="battle-guide-image" aria-label="BATTLE DRAFTのルールを拡大" style="display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in" onclick="const d=document.getElementById('battleGuideZoom');d.querySelector('img').src=this.querySelector('img').src;d.querySelector('img').alt=this.querySelector('img').alt;d.showModal()"><img loading="lazy" alt="BATTLE DRAFTのルール" decoding="async" data-src="https://lczrxnfwcnirrqxqdzjc.supabase.co/storage/v1/object/public/idol-images/guides/battle-rules.webp" style="display:block;width:100%;height:auto;border-radius:8px"></button><p style="text-align:center;font-size:12px;margin:8px 0 2px">画像をタップして拡大</p></div></details><details class="howto hidden" id="battleRoleList"><summary>BATTLE DRAFTの役一覧</summary><div class="card" style="padding:6px"><button type="button" class="battle-guide-image" aria-label="BATTLE DRAFTの役一覧（全27種類）を拡大" style="display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in" onclick="const d=document.getElementById('battleGuideZoom');d.querySelector('img').src=this.querySelector('img').src;d.querySelector('img').alt=this.querySelector('img').alt;d.showModal()"><img loading="lazy" alt="BATTLE DRAFTの役一覧（全27種類）" decoding="async" data-src="https://lczrxnfwcnirrqxqdzjc.supabase.co/storage/v1/object/public/idol-images/guides/battle-roles.webp" style="display:block;width:100%;height:auto;border-radius:8px"></button><p style="text-align:center;font-size:12px;margin:8px 0 2px">画像をタップして拡大</p></div></details><details class="howto hidden" id="roomHowto"><summary>遊び方 / HOW TO PLAY</summary><div class="card">
 <h2>ヒロインズドラフトの遊び方</h2><p>HEROINESのアイドルを指名して、自分だけのオリジナルアイドルグループを作りましょう！</p>
 <ol>
 <li><strong>ルームの作成・参加</strong>ニックネーム、参加人数（1〜9人）、ドラフト対象を設定してルームを作成します。現役ヒロインズアイドルでは現役メンバーのみ、歴代ヒロインズアイドルでは現役・卒業メンバー・脱退者を指名できます。リーグ1・リーグ2では各対象グループの現役メンバーを指名できます。友達にルームコードを共有し、全員が揃ったらドラフトを開始します。1人でも遊べます。</li>
@@ -706,7 +744,7 @@ body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3p
 <p>本サイトは非営利目的で運営しております。掲載素材に関する権利は各権利者に帰属します。</p>
 <p>権利者様からのご指摘があった場合は、速やかに対応いたします。</p>
 </div></footer>
-<details id="adminPanel" class="card"><summary>管理者ログイン</summary><form id="adminForm"><label>メールアドレス</label><input id="adminEmail" type="email" autocomplete="username" required><label>パスワード</label><input id="adminPassword" type="password" autocomplete="current-password" required><button type="submit">ログイン</button></form><div id="adminControls" class="hidden"><p id="adminMode"></p><section id="adminStats" style="margin:16px 0;padding:14px;background:#a51f63;border-radius:14px"><h3>現在の利用状況</h3><div style="text-align:center;padding:12px"><small>現在のプレイ人数（目安）</small><div style="font-size:32px;font-weight:bold" id="statsPlayers">—</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><small>稼働中のルーム</small><div style="font-size:22px;font-weight:bold" id="statsActive">—</div></div><div><small>参加者待機中</small><div style="font-size:22px;font-weight:bold" id="statsWaiting">—</div></div><div><small>ドラフト進行中</small><div style="font-size:22px;font-weight:bold" id="statsPlaying">—</div></div><div><small>終了済みルーム</small><div style="font-size:22px;font-weight:bold" id="statsFinished">—</div></div></div><details id="modeUsage" style="margin:14px 0;color:#fff"><summary style="cursor:pointer;font-weight:bold;background:#831b50;padding:12px;border-radius:10px;list-style:none;display:flex;justify-content:space-between">モード別の利用状況 <span id="modeUsageSign">＋</span></summary><div style="padding-top:8px"><div style="background:#77204c;border-radius:10px;padding:12px;margin-bottom:8px"><details id="normalRoomUsage"><summary style="cursor:pointer;font-weight:bold;display:block;list-style:none"><div style="display:flex;justify-content:space-between;align-items:center">通常ルーム <span id="normalRoomUsageSign">＋</span></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-weight:normal"><span>稼働中</span><strong id="usage_normal_rooms">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-weight:normal"><span>参加人数</span><strong id="usage_normal_players">—</strong></div></summary><div style="margin:10px 0 0;color:#fff"><div style="font-weight:bold;background:#831b50;padding:8px;border-radius:8px">ドラフト対象別のルーム作成状況</div><div style="background:#77204c;border-radius:10px;padding:10px;margin-top:8px"><table style="width:100%;font-size:12px;border-collapse:collapse;color:inherit"><thead><tr><th style="text-align:left">ドラフト対象</th><th>作成数</th><th>稼働中</th></tr></thead><tbody id="targetUsageRows"></tbody></table><p id="targetUsageStatus" style="font-size:12px">未取得</p><p style="font-size:11px">DBに残っている通常作成ルームを集計。ランダムマッチ・CPU対戦は対象外。稼働中は待機・進行中かつ直近90秒以内の活動があるルーム。</p></div></div></details></div><div style="background:#77204c;border-radius:10px;padding:12px;margin-bottom:8px"><strong>ランダムマッチ</strong><div style="display:flex;justify-content:space-between;margin-top:6px"><span>稼働中</span><strong id="usage_random_rooms">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>参加人数</span><strong id="usage_random_players">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>マッチング待機中</span><strong id="usage_random_waiting">—</strong></div></div><div style="background:#77204c;border-radius:10px;padding:12px;margin-bottom:8px"><strong>CPU対戦</strong><div style="display:flex;justify-content:space-between;margin-top:6px"><span>稼働中</span><strong id="usage_cpu_rooms">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>SHUFFLE DRAFT</span><strong id="usage_cpu_shuffle">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>BATTLE DRAFT</span><strong id="usage_cpu_battle">—</strong></div></div><p id="modeUsageStatus" style="font-size:12px">未取得</p><p style="font-size:12px">CPU対戦は直近90秒以内の稼働通知を集計します。人数は目安です。</p></div></details><p id="statsTime" role="status" style="font-size:12px">未取得</p><button id="statsRefresh" type="button" style="background:#000;color:#fff;width:100%">最新情報に更新</button><p style="font-size:12px">待機中・進行中の参加登録数とCPU対戦の稼働数（取得成功時）です。放置中の参加者や重複参加を含みます。</p><div id="healthPanel" style="border-top:1px solid #ffffff80;margin-top:16px;padding-top:14px"><h3>システム動作状況</h3><div id="healthDb" class="health-line">データベース接続：未確認</div><div id="healthGame" class="health-line">ゲームAPI（公開状態取得）：未確認</div><div id="healthIdols" class="health-line">アイドルデータ：未確認</div><div id="healthImage" class="health-line">画像取得（代表1枚）：未確認</div><p id="healthTime" role="status" aria-live="polite" style="font-size:12px">未確認</p><button id="healthRefresh" type="button" style="background:#000;color:#fff;width:100%">動作状況を確認する</button><p style="font-size:12px">読み取り専用の簡易確認です。無料枠の消費率や実際の指名処理は対象外です。</p></div></section><section class="card" id="betaAdmin"><h3>BATTLE DRAFT β — 管理者テスト（55種）</h3><p>オンライン・CPUともにV55実機テスト版です。楽曲カバーは衣装交換・無規制に対応しています。</p><label>ニックネーム</label><input id="betaNick" placeholder="Uya"><label>オンライン参加上限</label><select id="betaMax"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select><button id="betaCreate" type="button">βルームを作成</button><hr><h3>CPU BATTLE MODE · 55種類</h3><label>CPU人数</label><select id="betaCount"><option value="1" selected>1人</option><option value="2">2人</option><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option><option value="6">6人</option><option value="7">7人</option><option value="8">8人</option></select><label>難易度</label><select id="betaLevel"><option>EASY</option><option selected>NORMAL</option><option>HARD</option></select><p>初期30pt・手札4枚。オンラインと同じ55種類で、あなたとCPUだけの対戦を開始します。</p><p style="font-size:13px">通信あり · 人数が多いほど通信が増えます。まずはCPU 1人がおすすめです。対戦中はこの画面を開いていてください。</p><p id="betaError" role="status" aria-live="polite"></p><button type="button" class="primary" id="betaCpu" style="background:#201832;color:white;padding:16px;width:100%">55種・新役テスト開始</button></section><details id="bugAdmin" class="card report-fold"><summary>不具合報告一覧（過去3日間） <span id="bugCount">—</span></summary><div style="margin-top:12px"><div id="bugStats"></div><div class="bug-section"><h3>不具合報告一覧</h3><label>プレイモード</label><select id="bugModeFilter"></select><label>不具合の種類</label><select id="bugTypeFilter"></select><button id="bugRefresh" type="button" style="width:100%;margin-top:8px">最新情報に更新</button><p id="bugAdminStatus" role="status"></p><div id="bugList"></div></div></div></details><button id="randomAdmin" type="button">ランダムマッチ(Shu)：確認中</button><button id="battleRandomAdmin" type="button">ランダムマッチ(Bat)：確認中</button><button id="adminToggle" type="button">メンテナンス切り替え</button><button id="adminLogout" type="button">ログアウト</button></div><p id="adminMessage" role="status"></p></details>
+<details id="adminPanel" class="card"><summary>管理者ログイン</summary><form id="adminForm"><label>メールアドレス</label><input id="adminEmail" type="email" autocomplete="username" required><label>パスワード</label><input id="adminPassword" type="password" autocomplete="current-password" required><button type="submit">ログイン</button></form><div id="adminControls" class="hidden"><p id="adminMode"></p><section id="adminStats" style="margin:16px 0;padding:14px;background:#a51f63;border-radius:14px"><h3>現在の利用状況</h3><div style="text-align:center;padding:12px"><small>現在のプレイ人数（目安）</small><div style="font-size:32px;font-weight:bold" id="statsPlayers">—</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><small>稼働中のルーム</small><div style="font-size:22px;font-weight:bold" id="statsActive">—</div></div><div><small>参加者待機中</small><div style="font-size:22px;font-weight:bold" id="statsWaiting">—</div></div><div><small>ドラフト進行中</small><div style="font-size:22px;font-weight:bold" id="statsPlaying">—</div></div><div><small>終了済みルーム</small><div style="font-size:22px;font-weight:bold" id="statsFinished">—</div></div></div><details id="modeUsage" style="margin:14px 0;color:#fff"><summary style="cursor:pointer;font-weight:bold;background:#831b50;padding:12px;border-radius:10px;list-style:none;display:flex;justify-content:space-between">モード別の利用状況 <span id="modeUsageSign">＋</span></summary><div style="padding-top:8px"><div style="background:#77204c;border-radius:10px;padding:12px;margin-bottom:8px"><details id="normalRoomUsage"><summary style="cursor:pointer;font-weight:bold;display:block;list-style:none"><div style="display:flex;justify-content:space-between;align-items:center">通常ルーム <span id="normalRoomUsageSign">＋</span></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-weight:normal"><span>稼働中</span><strong id="usage_normal_rooms">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-weight:normal"><span>参加人数</span><strong id="usage_normal_players">—</strong></div></summary><div style="margin:10px 0 0;color:#fff"><div style="font-weight:bold;background:#831b50;padding:8px;border-radius:8px">ドラフト対象別のルーム作成状況</div><div style="background:#77204c;border-radius:10px;padding:10px;margin-top:8px"><table style="width:100%;font-size:12px;border-collapse:collapse;color:inherit"><thead><tr><th style="text-align:left">ドラフト対象</th><th>作成数</th><th>稼働中</th></tr></thead><tbody id="targetUsageRows"></tbody></table><p id="targetUsageStatus" style="font-size:12px">未取得</p><p style="font-size:11px">DBに残っている通常作成ルームを集計。ランダムマッチ・CPU対戦は対象外。稼働中は待機・進行中かつ直近90秒以内の活動があるルーム。</p></div></div></details></div><div style="background:#77204c;border-radius:10px;padding:12px;margin-bottom:8px"><strong>ランダムマッチ</strong><div style="display:flex;justify-content:space-between;margin-top:6px"><span>稼働中</span><strong id="usage_random_rooms">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>参加人数</span><strong id="usage_random_players">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>マッチング待機中</span><strong id="usage_random_waiting">—</strong></div></div><div style="background:#77204c;border-radius:10px;padding:12px;margin-bottom:8px"><strong>CPU対戦</strong><div style="display:flex;justify-content:space-between;margin-top:6px"><span>稼働中</span><strong id="usage_cpu_rooms">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>SHUFFLE DRAFT</span><strong id="usage_cpu_shuffle">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>BATTLE DRAFT</span><strong id="usage_cpu_battle">—</strong></div></div><p id="modeUsageStatus" style="font-size:12px">未取得</p><p style="font-size:12px">CPU対戦は直近90秒以内の稼働通知を集計します。人数は目安です。</p></div></details><p id="statsTime" role="status" style="font-size:12px">未取得</p><button id="statsRefresh" type="button" style="background:#000;color:#fff;width:100%">最新情報に更新</button><p style="font-size:12px">待機中・進行中の参加登録数とCPU対戦の稼働数（取得成功時）です。放置中の参加者や重複参加を含みます。</p><div id="healthPanel" style="border-top:1px solid #ffffff80;margin-top:16px;padding-top:14px"><h3>システム動作状況</h3><div id="healthDb" class="health-line">データベース接続：未確認</div><div id="healthGame" class="health-line">ゲームAPI（公開状態取得）：未確認</div><div id="healthIdols" class="health-line">アイドルデータ：未確認</div><div id="healthImage" class="health-line">画像取得（代表1枚）：未確認</div><p id="healthTime" role="status" aria-live="polite" style="font-size:12px">未確認</p><button id="healthRefresh" type="button" style="background:#000;color:#fff;width:100%">動作状況を確認する</button><p style="font-size:12px">読み取り専用の簡易確認です。無料枠の消費率や実際の指名処理は対象外です。</p></div></section><section class="card" id="betaAdmin"><h3>BATTLE DRAFT β — 管理者テスト（55種）</h3><p>オンライン・CPUともにV55実機テスト版です。楽曲カバーは衣装交換・無規制に対応しています。</p><label>ニックネーム</label><input id="betaNick" placeholder="Uya"><label>オンライン参加上限</label><select id="betaMax"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select><button id="betaCreate" type="button">βルームを作成</button><hr><h3>CPU BATTLE MODE · 55種類</h3><label>CPU人数</label><select id="betaCount"><option value="1" selected>1人</option><option value="2">2人</option><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option><option value="6">6人</option><option value="7">7人</option><option value="8">8人</option></select><label>難易度</label><select id="betaLevel"><option>EASY</option><option selected>NORMAL</option><option>HARD</option></select><p>初期30pt・手札4枚。オンラインと同じ55種類で、あなたとCPUだけの対戦を開始します。</p><p style="font-size:13px">通信あり · 人数が多いほど通信が増えます。まずはCPU 1人がおすすめです。対戦中はこの画面を開いていてください。</p><p id="betaError" role="status" aria-live="polite"></p><button type="button" class="primary" id="betaCpu" style="background:#201832;color:white;padding:16px;width:100%">55種・新役テスト開始</button><div id="r142HomeGuide" class="r142Guide"></div></section><details id="bugAdmin" class="card report-fold"><summary>不具合報告一覧（過去3日間） <span id="bugCount">—</span></summary><div style="margin-top:12px"><div id="bugStats"></div><div class="bug-section"><h3>不具合報告一覧</h3><label>プレイモード</label><select id="bugModeFilter"></select><label>不具合の種類</label><select id="bugTypeFilter"></select><button id="bugRefresh" type="button" style="width:100%;margin-top:8px">最新情報に更新</button><p id="bugAdminStatus" role="status"></p><div id="bugList"></div></div></div></details><button id="randomAdmin" type="button">ランダムマッチ(Shu)：確認中</button><button id="battleRandomAdmin" type="button">ランダムマッチ(Bat)：確認中</button><button id="adminToggle" type="button">メンテナンス切り替え</button><button id="adminLogout" type="button">ログアウト</button></div><p id="adminMessage" role="status"></p></details>
 
 </main>
 <div id="fx55" hidden><article role="status"></article><button type="button" class="fxExit">スキップ »</button></div><div id="roundEffect" class="hidden" role="status" aria-live="polite"><div id="roundEffectPanel"><div id="roundEffectEn"></div><div id="roundEffectTitle"></div><div id="roundEffectSub"></div><div id="extraChoice" class="hidden" style="text-align:center"><button id="extraContinue" class="primary"></button><button id="extraStop" class="secondary" style="background:var(--deep);color:white;width:100%;margin-top:8px"></button></div></div></div>
@@ -1009,7 +1047,7 @@ show('home',false);show('room');
  renderStartGame(r);
  msg('roomStatus',r.status==='waiting'?`参加者 ${r.players.length} / ${r.max_players} 人 · ${battleNeedsPlayers?'BATTLE DRAFTは2人以上でプレイできます':isHost?'人数がそろったら開始してね':'主催者が開始するのを待っています'}`:r.status==='finished'?'ドラフト終了！':'ドラフト進行中');
  const shuffleRoom=r.is_random_match&&r.league_mode==='shuffle';
- show('roomHowto',r.status==='playing'&&!r.is_random_match&&r.draft_mode!=='battle');show('battleHowto',r.draft_mode==='battle'&&r.status!=='finished');show('battleRoleList',r.draft_mode==='battle'&&r.status!=='finished');
+ show('roomHowto',r.status==='playing'&&!r.is_random_match&&r.draft_mode!=='battle');show('battleHowto',r.draft_mode==='battle'&&r.status!=='finished');show('battleRoleList',r.draft_mode==='battle'&&r.status!=='finished');r142RoomGuide(r);
  show('shuffleHowto',(r.status==='waiting'||r.status==='playing')&&shuffleRoom);
  show('randomRoomHowto',r.status==='playing'&&r.is_random_match&&!shuffleRoom);
  show('game',r.status==='playing');
@@ -1788,7 +1826,7 @@ const modal=document.createElement('dialog');modal.className='v55dlg';document.b
 let busy=false,key='',owner=null,until=0,notice='',prompt=false;
 const call=(s,n,a={})=>rpc(n,{p_code:s.code,p_token:s.token,...a}), left=t=>Math.max(0,Math.ceil((Date.parse(t)-Date.now()-clockOffset)/1000)),processing=v=>['pre_cards','post_cards'].includes(v?.phase);
 function close(){modal.classList.remove('fxDanger','fxVS');modal.close();key='';prompt=false;modal.innerHTML=''}
-function reset(){close();notice='';until=0;owner=null}
+function reset(){close();notice='';until=0;owner=null;r141Presentation.reset()}
 function r139FireExplanation(fire,points){
  const state=fire?.fire_state||{},window=fire?.window||{};
  const int=v=>v!==null&&v!==undefined&&v!==''&&Number.isInteger(Number(v))&&Number(v)>=0?Number(v):null;
@@ -1871,6 +1909,62 @@ function r140JankenDetails(r,v,n,args,playerId){
  }
  return '';
 }
+
+const r141ResultNames={16:'メインステージ争奪戦',43:'ペンライト規制',44:'出演キャンセル',45:'対バンNG',53:'炎上'};
+function r141ResultText(e){
+ const pt=Number(e.delta),delta=Number.isFinite(pt)?pt:0;
+ if(e.card_id===53){
+  return (e.outcome==='loss'?(e.timeout?'時間切れ・':'')+(delta<0?'−'+Math.abs(delta)+'pt':'減点0pt')+'・再戦':'減点なし・この巡は終了')+(e.outcome==='loss'?'':'（炎上状態は継続）');
+ }
+ if(e.card_id===16)return (delta>0?'+'+delta+'pt獲得':delta<0?'−'+Math.abs(delta)+'pt':'pt増減なし')+'・'+(e.repeat?'再戦':'対戦終了');
+ if(!e.restriction_applied)return '規制なし・指名取消なし';
+ const who=e.attacker?'相手':'あなた';
+ return (e.cancelled_pick?who+'の指名取消・':'')+who+'は今巡 '+(e.restriction_value||'指定対象')+'を指名不可';
+}
+function r141ResultMarkup(e){
+ const hand={rock:'✊ グー',paper:'✋ パー',scissors:'✌ チョキ'};
+ const outcome={win:'勝利！',loss:'敗北…',draw:'あいこ'}[e.outcome]||'結果';
+ return '<div class="r141Result '+esc(e.outcome)+'"><div class="r141Tag">'+esc(r141ResultNames[e.card_id]||'じゃんけん')+' · 第'+esc(e.logical_round)+'巡</div><strong class="r141Win">'+outcome+'</strong><div class="r141Hands"><span>あなた<b>'+esc(hand[e.my_hand]||'—')+'</b></span><strong>VS</strong><span>'+esc(e.opponent||'相手')+'<b>'+esc(hand[e.other_hand]||'—')+'</b></span></div><div class="r141Effect">'+esc(r141ResultText(e))+'</div></div>';
+}
+const r141Presentation=(()=>{
+ let owner='',seen=new Set(),current=[],expires=0,timeout=0;
+ const root=()=>document.getElementById('r141ResultPopup');
+ function hide(){const el=root();if(el){el.hidden=true;el.innerHTML=''}document.querySelector('#r141InlineResult')?.remove()}
+ function reset(){clearTimeout(timeout);hide();owner='';seen=new Set();current=[];expires=0}
+ function events(r,v){if(!r135Enabled(r)||v?.error||!Array.isArray(v?.janken_results))return [];return v.janken_results.filter(e=>e.id&&r141ResultNames[e.card_id]&&['win','loss','draw'].includes(e.outcome)&&Number(e.cycle)===Number(v.cycle))}
+ function history(r,v){
+  const list=events(r,v).slice(-8).reverse();
+  return list.length?'<details class="r141History"><summary>じゃんけん結果履歴</summary>'+list.map(r141ResultMarkup).join('')+'</details>':'';
+ }
+ function update(r,v,q,modal,s){
+  const nextOwner=s?.code+':'+s?.player_id;
+  if(!r135Enabled(r)||!s){reset();return}
+  if(owner!==nextOwner){reset();owner=nextOwner;try{seen=new Set(JSON.parse(sessionStorage.getItem('r141seen:'+owner)||'[]'))}catch{}}
+  if(document.hidden||v?.error)return;
+  const fresh=events(r,v).filter(e=>!seen.has(e.id)&&Number(e.physical_round)>=Number(r.round_no)-1);
+  if(fresh.length){
+   // A mandatory question takes priority. Never interrupt another dialog.
+   if(!q&&document.querySelector('dialog[open]'))return;
+   for(const e of fresh)seen.add(e.id);
+   try{sessionStorage.setItem('r141seen:'+owner,JSON.stringify([...seen].slice(-180)))}catch{}
+   current=fresh.slice(-3);expires=Date.now()+2800;
+   clearTimeout(timeout);timeout=setTimeout(()=>{current=[];hide()},2800);
+  }
+  if(!current.length||Date.now()>=expires){hide();return}
+  const markup=current.map(r141ResultMarkup).join('');
+  if(q&&modal.open){
+   const el=root();if(el){el.hidden=true;el.innerHTML=''}
+   const body=modal.querySelector('.vbody');if(!body)return;
+   let inline=body.querySelector('#r141InlineResult');
+   if(!inline){inline=document.createElement('div');inline.id='r141InlineResult';body.prepend(inline)}
+   if(inline.innerHTML!==markup)inline.innerHTML=markup;
+  }else if(!document.querySelector('dialog[open]')){
+   document.querySelector('#r141InlineResult')?.remove();
+   const el=root();if(el){if(el.innerHTML!==markup)el.innerHTML=markup;el.hidden=false}
+  }
+ }
+ return {reset,history,update};
+})();
 
 function question(v){
  const a=v.attack?.attacks?.find(x=>x.can_answer&&left(x.deadline_at));
@@ -1984,7 +2078,7 @@ function draw(r,el){
  const set=sets.some(s=>s.slot===h.slot);
  const outcomeStatus=r135Enabled(r)?r137EventStatus(v,h):'';
  return '<button type="button" class="vc '+(set?'vset':'')+'" data-i="'+i+'" data-cat="'+m.category+'" data-spent="'+['used','lost'].includes(h.state)+'"><span class="v55-card-top"><span>'+['','POINT','SKILL','TRAP','RESET'][m.category]+'</span><span class="v55-card-cost">'+esc(cost(m,v))+'</span></span><span class="v55-emblem" aria-hidden="true"></span><strong>'+esc(m.name)+'</strong><small class="v55-card-status">'+(outcomeStatus?esc(outcomeStatus):set?'✓ SET':({used:'使用済み',lost:'消失',delayed:'遅延',active:'発動中'})[h.state]||({set:'詳細を見る',optional:'任意発動',automatic:'自動発動'})[m.trigger_type])+'</small></button>'
- }).join('')+'</div>'+(sets.length&&!blocked?'<button type="button" data-undo>SETをすべて取り消す</button>':'')+'<small>'+esc(v.fireError?'炎上の受付を確認できません。再試行します。':notice)+'</small>';
+ }).join('')+'</div>'+(sets.length&&!blocked?'<button type="button" data-undo>SETをすべて取り消す</button>':'')+'<small>'+esc(v.fireError?'炎上の受付を確認できません。再試行します。':notice)+'</small>'+r141Presentation.history(r,v);
  if(el.dataset.snapshot!==html||!el.querySelector('.vhead')){el.innerHTML=html;el.dataset.snapshot=html;
  const identity=[r.code,v.cycle,...cards.map(h=>h.card_id)].join('/');
  if(cards.length&&el.dataset.dealt!==identity){el.querySelector('.vgrid')?.classList.add('deal');el.dataset.dealt=identity}}
@@ -2013,6 +2107,7 @@ function draw(r,el){
  box.innerHTML='<p>回答期限まで <strong data-left></strong></p>'+r140JankenDetails(r,v,n,args,session.player_id);for(const [txt,a] of opts)btn(box,txt,()=>{if(left(t))send(n,{...args,...a})})}
  countdown(t)
  }
+ r141Presentation.update(r,v,q,modal,session);
 }
 function countdown(t){const node=modal.querySelector('[data-left]');if(node){node.dataset.end=t;node.textContent=left(t)+'秒';if(!left(t)){close();schedulePoll(0)}}}
 modal.oncancel=e=>{if(prompt)e.preventDefault();else close()};
@@ -2204,8 +2299,102 @@ const practice=(()=>{
  return {start,run}
 })();
 
-return {practice,draw,sync,timer,stage:(r,s)=>Concert55.watch(r,s,master),blocked:r=>r.battle_beta&&!cpuLocal&&(r.v55?.error||processing(r.v55)||r.v55?.fire_waiting===true||r.v55?.optional?.blocking||r.v55?.registered&&question(r.v55))}
+return {guideCards:()=>Object.values(master).map(m=>({...m,description:desc[m.card_id]})),practice,draw,sync,timer,stage:(r,s)=>Concert55.watch(r,s,master),blocked:r=>r.battle_beta&&!cpuLocal&&(r.v55?.error||processing(r.v55)||r.v55?.fire_waiting===true||r.v55?.optional?.blocking||r.v55?.registered&&question(r.v55))}
 })();
+
+// R142: read-only reference for the R135 9-member / V55 CPU practice rules.
+const R142RoleGroups=[
+ ['グループ系','箱系・複数箱系は最も高得点の1役を採用。DD系は別に加算できます。',[
+ ['箱好き','5','同じ所属グループの25%以上（最低2人）'],
+ ['箱推し','20','同じ所属グループの40%以上（最低2人）'],
+ ['ガチ箱推し','30','同じ所属グループの60%以上（最低2人）'],
+ ['箱推しの極み','45','同じ所属グループの80%以上（最低2人）'],
+ ['完全箱推し','30〜150','本来の現役メンバー全員を獲得。2/3/4/5/6/7/8/9人グループ：30/45/60/75/90/110/130/150pt'],
+ ['ダブル箱推し','50','3人以上のグループが2組'],
+ ['三箱連合','90','3人ずつ3グループ'],
+ ['ペアコレクター','70','2人以上のグループが4組'],
+ ['DD','25・35・45','6・7・8グループから獲得（順に25・35・45pt）'],
+ ['真のDD','60','9人全員が異なるグループ'],
+ ['DDの極み','150','9グループ・9色。真のDD＋ナインレインボーに代わる複合役']
+ ]],
+ ['メンバーカラー系','複数色のメンバーは1人1色として、合計点が最大になる割り当てで判定。色未設定は色数に含みません。',[
+ ['単色好き','5','同色2人'],
+ ['単色推し','15〜85','同色3/4/5/6/7/8人：15/25/40/55/70/85pt'],
+ ['単色推しの極み','120','9人全員が同色'],
+ ['推し色染め','50〜95','センターと同色5/6/7/8人：50/65/80/95pt'],
+ ['レインボー','10〜40','5/6/7/8色：10/20/30/40pt'],
+ ['ナインレインボー','60','9人全員が異なる色'],
+ ['トリコロール','80','3色×3人'],
+ ['バイカラー','90','2色で5人＋4人'],
+ ['カラーペアーズ','65','4色のペア＋別色1人（2＋2＋2＋2＋1）']
+ ]],
+ ['リーグ・カテゴリー系','殿堂入り・リーグ1・リーグ2・リーグ未所属の4カテゴリーで判定。',[
+ ['四勢力制覇','20','4カテゴリーをすべて編成に含む'],
+ ['エリート集団','25〜60','殿堂入り＋リーグ1が合計6/7/8/9人：25/35/45/60pt'],
+ ['下克上','25〜60','リーグ2＋リーグ未所属が合計6/7/8/9人：25/35/45/60pt'],
+ ['原石発掘','20','リーグ未所属が3人以上'],
+ ['古参の威厳','20','殿堂入りが3人以上'],
+ ['四勢力均衡','60','4カテゴリーの人数が3・2・2・2。四勢力制覇に代わって成立'],
+ ['一勢力統一','100','9人全員が同じカテゴリー。他のリーグ系役に代わって成立']
+ ]],
+ ['指名・履歴系','編成役に加算できる独立した役です。',[
+ ['独占指名','50','現在の編成9人をすべて単独指名で獲得'],
+ ['運命の出会い','15','第9巡の獲得メンバーによって新たな編成役が成立']
+ ]]
+];
+function r142Rows(rows){
+ return rows.map(([name,pt,desc])=>'<article class="r142Role"><div class="r142Line"><strong>'+esc(name)+'</strong><b>'+esc(pt)+' pt</b></div><p>'+esc(desc)+'</p></article>').join('');
+}
+function r142GuideMarkup(){
+ const categories={1:'POINT · 得点',2:'SKILL · 特殊能力',3:'TRAP · 妨害・防御',4:'SPECIAL · 特別'};
+ const refs=V55.guideCards();
+ function card(m){
+  const pt=m.card_id===54?'15〜50pt':m.dynamic_cost?'変動制':m.base_cost+'pt'+(m.deferred_cost?'（後払い）':'');
+  const round=m.min_round===m.max_round?'第'+m.min_round+'巡':'第'+m.min_round+'〜'+m.max_round+'巡';
+  const timing=m.trigger_type==='automatic'?'自動発動':m.trigger_type==='optional'?'条件時に任意発動':'SET';
+  const flags=[m.cover_allowed?'カバー':'',m.encore_allowed?'アンコール':'',m.unrestricted_allowed?'無規制':''].filter(Boolean).join('・');
+  return '<article class="r142Card type'+m.category+'" data-r142-card data-cat="'+m.category+'" data-search="'+esc(m.name+' '+m.description+' '+categories[m.category]+' '+timing)+'"><div class="r142Line"><strong>'+esc(m.name)+'</strong><b>'+esc(pt)+'</b></div><div class="r142CardMeta">'+esc(round+' · '+timing)+'</div><p>'+esc(m.description)+'</p><small>対応：'+esc(flags||'なし')+'</small></article>';
+ }
+ return '<h3 class="r142Heading">BATTLE DRAFT β · 55種 新役ルール</h3>'+
+ '<details class="howto r142Fold"><summary>遊び方・ルール一覧</summary><div class="r142Body">'+
+ '<h4>基本ルール</h4><ul><li>2〜9人（自分＋CPU1〜8人）、現役メンバー限定。初期30pt・手札4枚。</li><li>第1巡でセンターを指名。各巡、参加者は同時にメンバーを指名します。</li><li>単独指名なら獲得。競合した場合はじゃんけんで決め、獲得できなかった人は同じ巡で再指名します。</li><li>指名時間は120秒。途中の任意指名終了はなく、最終編成は9人。追加オーディションでも10人以上にはなりません。</li><li>編成の入れ替え・離脱や新体制お披露目が発生した場合も、9人編成がゴールです。</li></ul>'+
+ '<h4>カードと指名</h4><ul><li>指名前にSETするカード、条件を満たした時に任意発動するカード、終了時に自動発動するカードがあります。</li><li>手札のカードは使用可能な巡・必要pt・対象条件を満たす必要があります。チケット値上げ中は対象カードの消費ptが2倍。必要pt不足なら不発です。</li><li>妨害されたカードは失効することがあります。使用済み・失効・延期は異なる状態です。</li><li>出演順変更で取り消されたメンバーは同じ巡の再指名・追加指名で選べません。次の巡から再び選べます。ペンライト規制・出演キャンセル・対バンNG・ループ禁止も対象の指名制限がかかります。</li><li>専用じゃんけんではカードごとの勝敗効果が適用されます。通常の指名競合とは別の処理です。</li></ul>'+
+ '<h4>得点・勝敗</h4><p>初期pt、編成役、推しメンボーナス、通常のじゃんけん、カード効果による加点・消費を合算して順位を決定します。役は別系統を組み合わせて得点を伸ばせます。同系統の重複や上位役への置換は役一覧を参照してください。</p>'+
+ '<p>指名画面の役アシストでは、現在成立中の役や成立候補・指名成功時の予測増減を確認できます。予測はカード効果などを含まない編成上の目安です。</p></div></details>'+
+ '<details class="howto r142Fold"><summary>役一覧 · 29種類</summary><div class="r142Body">'+
+ '<p>9人編成を前提とした役です。編成条件を満たす途中から成立する役もあります。</p>'+
+ R142RoleGroups.map(([heading,note,rows])=>'<section class="r142Group"><h4>'+esc(heading)+'</h4><p>'+esc(note)+'</p>'+r142Rows(rows)+'</section>').join('')+
+ '<section class="r142Group"><h4>役の組み合わせ</h4><ul><li>同じ箱の割合役は上位のみ。箱系と複数箱系は得点の高い1役を採用。</li><li>単色系と推し色染めは高得点の方を採用し、レインボー系を加算できます。トリコロール等の配色形はこの合計と比較し、高い方を採用。</li><li>DDの極みは真のDD＋ナインレインボーとは重複しません。</li><li>リーグ系は成立する別役を加算できますが、一勢力統一はリーグ系の他役に代わります。</li></ul></section>'+
+ '<section class="r142Group"><h4>別枠ボーナス（29役以外）</h4>'+r142Rows([['9人編成完了','10','9人獲得'],['推しメン獲得','10','選択した推しメンを獲得'],['推しメンセンター','15','推しメンがセンター'],['推しメンコンボ','5','推しメンが成立に必要な編成役1つにつき']])+'</section></div></details>'+
+ '<details class="howto r142Fold"><summary>カード一覧 · 55種類</summary><div class="r142Body">'+
+ '<p>通常時の消費pt・使用可能な巡・発動条件を掲載。カバーなどの対応表示はカードマスターに基づき、実際の発動は対象条件や妨害の有無によります。</p>'+
+ '<div class="r142Filters"><label>カード検索<input type="search" data-r142-search placeholder="カード名・効果で検索"></label><label>種類<select data-r142-select><option value="">すべて</option>'+Object.entries(categories).map(([k,label])=>'<option value="'+k+'">'+label+'</option>').join('')+'</select></label></div><p class="r142Count" data-r142-count aria-live="polite">55 / 55枚</p>'+
+ Object.entries(categories).map(([k,label])=>'<section class="r142Group" data-r142-category><h4>'+esc(label)+' · '+refs.filter(m=>m.category===Number(k)).length+'枚</h4>'+refs.filter(m=>m.category===Number(k)).map(card).join('')+'</section>').join('')+
+ '</div></details>';
+}
+function r142Install(){
+ for(const id of ['r142HomeGuide','r142RoomGuide']){
+  const el=$(id);el.innerHTML=r142GuideMarkup();
+  const update=()=>{
+   const query=el.querySelector('[data-r142-search]').value.normalize('NFKC').trim().toLowerCase();
+   const cat=el.querySelector('[data-r142-select]').value;let n=0;
+   for(const card of el.querySelectorAll('[data-r142-card]')){
+    const visible=(!cat||card.dataset.cat===cat)&&(!query||card.dataset.search.normalize('NFKC').toLowerCase().includes(query));
+    card.hidden=!visible;if(visible)n++;
+   }
+   for(const section of el.querySelectorAll('[data-r142-category]'))section.hidden=!section.querySelector('[data-r142-card]:not([hidden])');
+   el.querySelector('[data-r142-count]').textContent=n+' / '+V55.guideCards().length+'枚'+(n?'':' · 一致するカードはありません');
+  };
+  el.querySelector('[data-r142-search]').addEventListener('input',update);
+  el.querySelector('[data-r142-select]').addEventListener('change',update);
+ }
+}
+function r142RoomGuide(r){
+ const active=!!(r.battle_beta&&session?.v55Practice&&!cpuLocal&&(!r.v55?.role_version||Number(r.v55.role_version)===135));
+ show('r142RoomGuide',active);
+ if(active){show('battleHowto',false);show('battleRoleList',false)}
+}
+r142Install();
 
 window.__draftCardTimer=V55.timer;
 function betaRender(r){const el=$('betaHandView');show('betaHandView',!!r.battle_beta);if(!r.battle_beta){el.onclick=null;el.textContent='';return;}V55.draw(r,el);}
@@ -2262,4 +2451,4 @@ tabs.forEach((t,i)=>{t.addEventListener('click',()=>choose(t));t.addEventListene
 })});
 const image=document.querySelector('#homeLivePromo img'),result=document.querySelector('#livePromo img');
 if(result&&image)result.src=image.src;
-})();</script><dialog id="battleGuideZoom" style="width:100%;max-width:100%;height:100%;max-height:100%;margin:0;padding:0;border:0;background:#171017;color:white;overflow:auto" onclick="if(event.target===this)this.close()"><div style="position:sticky;top:0;z-index:1;background:#171017;padding:8px;text-align:right"><button type="button" onclick="this.closest('dialog').close()" style="width:auto;padding:8px 18px">閉じる ×</button></div><div style="overflow:auto"><img alt="" style="display:block;width:max(100%, 720px);max-width:none;height:auto;margin:auto"></div></dialog><script>document.addEventListener('toggle',function(e){if(e.target.tagName==='DETAILS'&&e.target.open){e.target.querySelectorAll('img[data-src]').forEach(function(img){img.src=img.dataset.src;img.removeAttribute('data-src');});}},true);</script><script> (()=>{function update(){for(const [key,mode] of [['create','draftMode'],['cpu','cpuMode']]){const el=document.getElementById('oshi_'+key);if(el)el.hidden=document.getElementById(mode).value!=='battle';}}for(const id of ['draftMode','cpuMode'])document.getElementById(id).addEventListener('change',update);update();})();</script></body></html>
+})();</script><dialog id="battleGuideZoom" style="width:100%;max-width:100%;height:100%;max-height:100%;margin:0;padding:0;border:0;background:#171017;color:white;overflow:auto" onclick="if(event.target===this)this.close()"><div style="position:sticky;top:0;z-index:1;background:#171017;padding:8px;text-align:right"><button type="button" onclick="this.closest('dialog').close()" style="width:auto;padding:8px 18px">閉じる ×</button></div><div style="overflow:auto"><img alt="" style="display:block;width:max(100%, 720px);max-width:none;height:auto;margin:auto"></div></dialog><script>document.addEventListener('toggle',function(e){if(e.target.tagName==='DETAILS'&&e.target.open){e.target.querySelectorAll('img[data-src]').forEach(function(img){img.src=img.dataset.src;img.removeAttribute('data-src');});}},true);</script><script> (()=>{function update(){for(const [key,mode] of [['create','draftMode'],['cpu','cpuMode']]){const el=document.getElementById('oshi_'+key);if(el)el.hidden=document.getElementById(mode).value!=='battle';}}for(const id of ['draftMode','cpuMode'])document.getElementById(id).addEventListener('change',update);update();})();</script><div id="r141ResultPopup" role="status" aria-live="polite" hidden></div></body></html>
