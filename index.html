@@ -502,6 +502,26 @@ body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3p
 #betaHandView .vc.flip55:after{z-index:2}
 @media(max-width:360px){#betaHandView .vgrid{gap:8px}#betaHandView .vgrid .vc{padding:8px 6px;min-height:150px;aspect-ratio:auto}#betaHandView .vc .v55-card-cost{padding:3px 4px}}
 </style>
+<style id="r135RoleAssistStyles">
+#r135AssistPanel{border:1px solid #ffe9a6;border-radius:15px;background:linear-gradient(145deg,#820b49,#aa205e);padding:13px;margin:0 0 16px;box-shadow:0 3px 13px #34001b40;color:#fff}
+#r135AssistPanel summary{font-weight:800;color:#ffe8a0;cursor:pointer;padding:3px 0;font-size:17px}
+#r135AssistPanel .r135Switch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;font-size:13px;color:#fff;font-weight:600}
+#r135AssistPanel .r135Switch input{width:19px;height:19px;accent-color:#ffdc78;margin:0;flex:0 0 auto}
+.r135SectionHead{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#ffe8a0;margin:7px 0;font-size:14px}
+.r135SectionHead span{font-size:19px;font-variant-numeric:tabular-nums}
+.r135RoleLine,.r135Goal{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #ffffff35;font-size:13px}
+.r135RoleLine small,.r135Goal small{display:block;font-size:11px;color:#ffe2ef;margin-top:3px;font-weight:400}
+.r135RoleLine strong,.r135Goal strong{color:#ffe596;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px}
+.r135NearHead{margin-top:14px}
+.r135Goal{background:#590a3390;border:1px solid #ffb6d03d;border-radius:9px;padding:8px;margin-top:6px}
+.r135Foot{font-size:11px!important;line-height:1.55;color:#ffe0eb;margin:10px 0 0}
+.r135PickDelta{display:block;margin:6px 0 0;padding:5px 4px;border-radius:7px;text-align:center;border:1px solid #ffffff40;font-variant-numeric:tabular-nums;line-height:1.2}
+.r135PickDelta b{font-size:15px;display:block}
+.r135PickDelta small{display:block!important;white-space:normal;font-size:10px!important;line-height:1.25;margin-top:2px;color:inherit!important;overflow-wrap:anywhere}
+.r135PickDelta.r135Gain{background:#fff1b8;color:#6b3b04;border-color:#ffd976}
+.r135PickDelta.r135Loss{background:#760b2c;color:#ffdfdf;border-color:#ff99a5}
+.r135PickDelta.r135Neutral{background:#ffffff18;color:inherit}
+</style>
 </head>
 <body><div id="fixedTimer" class="hidden" role="timer" aria-label="残り時間"><div id="fixedTimerNotice" class="hidden" style="font-size:19px;font-weight:800;text-align:center;color:#ffe45c"></div><div id="fixedTimerLine"><span id="fixedTimerLabel"></span><span id="fixedTimerValue"></span></div><div id="fixedTimerTrack"><div id="fixedTimerFill"></div></div><button id="fixedTimerJump" class="hidden" type="button">じゃんけん画面へ移動 ↓</button></div><main>
 <header class="stage">
@@ -634,7 +654,7 @@ body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3p
 <div class="card">
 <div id="pickTimer" class="notice" style="text-align:center;font-weight:bold;font-size:24px"></div><div class="row"><div><div class="muted">ROUND</div><div class="status" id="roundNo">1</div></div><div><div class="muted">あなたの獲得人数</div><div class="status" id="myCount">0 / 9</div><div id="recommendedCount" class="muted hidden" style="font-size:11px;margin-top:4px">※推奨編成人数：9人</div></div></div>
 <div id="randomRoundTarget" class="notice" style="font-weight:bold;line-height:1.6" hidden></div><div id="retireNotice" class="notice" style="background:#831b38;color:#fff;border:1px solid #ffe45c;font-weight:bold;line-height:1.6" hidden></div><div id="gameMessage" class="notice">センターに指名するメンバーを選んでね。</div>
-<div id="battleArea" class="hidden"></div><div id="pickArea"><label>グループで絞り込む</label><select id="groupFilter"><option value="">すべてのグループ</option></select>
+<div id="battleArea" class="hidden"></div><div id="pickArea"><details id="r135AssistPanel" class="hidden" open><summary>♛ 役アシスト</summary><label class="r135Switch" for="r135PredictToggle">指名候補の予測ptを表示<input id="r135PredictToggle" type="checkbox" checked></label><div id="r135AssistBody"></div></details><label>グループで絞り込む</label><select id="groupFilter"><option value="">すべてのグループ</option></select>
 <label>メンバーカラーで絞り込む</label><div id="colorFilters" class="color-filters" role="group" aria-label="メンバーカラー"></div><label>メンバーを検索</label><input id="idolSearch" placeholder="名前で検索">
 <div id="idolList" class="idols"></div></div>
 <button id="stopGame" class="secondary hidden">ここで終了する</button>
@@ -652,7 +672,7 @@ body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3p
 <p>本サイトは非営利目的で運営しております。掲載素材に関する権利は各権利者に帰属します。</p>
 <p>権利者様からのご指摘があった場合は、速やかに対応いたします。</p>
 </div></footer>
-<details id="adminPanel" class="card"><summary>管理者ログイン</summary><form id="adminForm"><label>メールアドレス</label><input id="adminEmail" type="email" autocomplete="username" required><label>パスワード</label><input id="adminPassword" type="password" autocomplete="current-password" required><button type="submit">ログイン</button></form><div id="adminControls" class="hidden"><p id="adminMode"></p><section id="adminStats" style="margin:16px 0;padding:14px;background:#a51f63;border-radius:14px"><h3>現在の利用状況</h3><div style="text-align:center;padding:12px"><small>現在のプレイ人数（目安）</small><div style="font-size:32px;font-weight:bold" id="statsPlayers">—</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><small>稼働中のルーム</small><div style="font-size:22px;font-weight:bold" id="statsActive">—</div></div><div><small>参加者待機中</small><div style="font-size:22px;font-weight:bold" id="statsWaiting">—</div></div><div><small>ドラフト進行中</small><div style="font-size:22px;font-weight:bold" id="statsPlaying">—</div></div><div><small>終了済みルーム</small><div style="font-size:22px;font-weight:bold" id="statsFinished">—</div></div></div><details id="modeUsage" style="margin:14px 0;color:#fff"><summary style="cursor:pointer;font-weight:bold;background:#831b50;padding:12px;border-radius:10px;list-style:none;display:flex;justify-content:space-between">モード別の利用状況 <span id="modeUsageSign">＋</span></summary><div style="padding-top:8px"><div style="background:#77204c;border-radius:10px;padding:12px;margin-bottom:8px"><details id="normalRoomUsage"><summary style="cursor:pointer;font-weight:bold;display:block;list-style:none"><div style="display:flex;justify-content:space-between;align-items:center">通常ルーム <span id="normalRoomUsageSign">＋</span></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-weight:normal"><span>稼働中</span><strong id="usage_normal_rooms">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-weight:normal"><span>参加人数</span><strong id="usage_normal_players">—</strong></div></summary><div style="margin:10px 0 0;color:#fff"><div style="font-weight:bold;background:#831b50;padding:8px;border-radius:8px">ドラフト対象別のルーム作成状況</div><div style="background:#77204c;border-radius:10px;padding:10px;margin-top:8px"><table style="width:100%;font-size:12px;border-collapse:collapse;color:inherit"><thead><tr><th style="text-align:left">ドラフト対象</th><th>作成数</th><th>稼働中</th></tr></thead><tbody id="targetUsageRows"></tbody></table><p id="targetUsageStatus" style="font-size:12px">未取得</p><p style="font-size:11px">DBに残っている通常作成ルームを集計。ランダムマッチ・CPU対戦は対象外。稼働中は待機・進行中かつ直近90秒以内の活動があるルーム。</p></div></div></details></div><div style="background:#77204c;border-radius:10px;padding:12px;margin-bottom:8px"><strong>ランダムマッチ</strong><div style="display:flex;justify-content:space-between;margin-top:6px"><span>稼働中</span><strong id="usage_random_rooms">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>参加人数</span><strong id="usage_random_players">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>マッチング待機中</span><strong id="usage_random_waiting">—</strong></div></div><div style="background:#77204c;border-radius:10px;padding:12px;margin-bottom:8px"><strong>CPU対戦</strong><div style="display:flex;justify-content:space-between;margin-top:6px"><span>稼働中</span><strong id="usage_cpu_rooms">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>SHUFFLE DRAFT</span><strong id="usage_cpu_shuffle">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>BATTLE DRAFT</span><strong id="usage_cpu_battle">—</strong></div></div><p id="modeUsageStatus" style="font-size:12px">未取得</p><p style="font-size:12px">CPU対戦は直近90秒以内の稼働通知を集計します。人数は目安です。</p></div></details><p id="statsTime" role="status" style="font-size:12px">未取得</p><button id="statsRefresh" type="button" style="background:#000;color:#fff;width:100%">最新情報に更新</button><p style="font-size:12px">待機中・進行中の参加登録数とCPU対戦の稼働数（取得成功時）です。放置中の参加者や重複参加を含みます。</p><div id="healthPanel" style="border-top:1px solid #ffffff80;margin-top:16px;padding-top:14px"><h3>システム動作状況</h3><div id="healthDb" class="health-line">データベース接続：未確認</div><div id="healthGame" class="health-line">ゲームAPI（公開状態取得）：未確認</div><div id="healthIdols" class="health-line">アイドルデータ：未確認</div><div id="healthImage" class="health-line">画像取得（代表1枚）：未確認</div><p id="healthTime" role="status" aria-live="polite" style="font-size:12px">未確認</p><button id="healthRefresh" type="button" style="background:#000;color:#fff;width:100%">動作状況を確認する</button><p style="font-size:12px">読み取り専用の簡易確認です。無料枠の消費率や実際の指名処理は対象外です。</p></div></section><section class="card" id="betaAdmin"><h3>BATTLE DRAFT β — 管理者テスト（55種）</h3><p>オンライン・CPUともにV55実機テスト版です。楽曲カバーは衣装交換・無規制に対応しています。</p><label>ニックネーム</label><input id="betaNick" placeholder="Uya"><label>オンライン参加上限</label><select id="betaMax"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select><button id="betaCreate" type="button">βルームを作成</button><hr><h3>CPU BATTLE MODE · 55種類</h3><label>CPU人数</label><select id="betaCount"><option value="1" selected>1人</option><option value="2">2人</option><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option><option value="6">6人</option><option value="7">7人</option><option value="8">8人</option></select><label>難易度</label><select id="betaLevel"><option>EASY</option><option selected>NORMAL</option><option>HARD</option></select><p>初期30pt・手札4枚。オンラインと同じ55種類で、あなたとCPUだけの対戦を開始します。</p><p style="font-size:13px">通信あり · 人数が多いほど通信が増えます。まずはCPU 1人がおすすめです。対戦中はこの画面を開いていてください。</p><p id="betaError" role="status" aria-live="polite"></p><button type="button" class="primary" id="betaCpu" style="background:#201832;color:white;padding:16px;width:100%">55種でCPU対戦開始</button></section><details id="bugAdmin" class="card report-fold"><summary>不具合報告一覧（過去3日間） <span id="bugCount">—</span></summary><div style="margin-top:12px"><div id="bugStats"></div><div class="bug-section"><h3>不具合報告一覧</h3><label>プレイモード</label><select id="bugModeFilter"></select><label>不具合の種類</label><select id="bugTypeFilter"></select><button id="bugRefresh" type="button" style="width:100%;margin-top:8px">最新情報に更新</button><p id="bugAdminStatus" role="status"></p><div id="bugList"></div></div></div></details><button id="randomAdmin" type="button">ランダムマッチ(Shu)：確認中</button><button id="battleRandomAdmin" type="button">ランダムマッチ(Bat)：確認中</button><button id="adminToggle" type="button">メンテナンス切り替え</button><button id="adminLogout" type="button">ログアウト</button></div><p id="adminMessage" role="status"></p></details>
+<details id="adminPanel" class="card"><summary>管理者ログイン</summary><form id="adminForm"><label>メールアドレス</label><input id="adminEmail" type="email" autocomplete="username" required><label>パスワード</label><input id="adminPassword" type="password" autocomplete="current-password" required><button type="submit">ログイン</button></form><div id="adminControls" class="hidden"><p id="adminMode"></p><section id="adminStats" style="margin:16px 0;padding:14px;background:#a51f63;border-radius:14px"><h3>現在の利用状況</h3><div style="text-align:center;padding:12px"><small>現在のプレイ人数（目安）</small><div style="font-size:32px;font-weight:bold" id="statsPlayers">—</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><small>稼働中のルーム</small><div style="font-size:22px;font-weight:bold" id="statsActive">—</div></div><div><small>参加者待機中</small><div style="font-size:22px;font-weight:bold" id="statsWaiting">—</div></div><div><small>ドラフト進行中</small><div style="font-size:22px;font-weight:bold" id="statsPlaying">—</div></div><div><small>終了済みルーム</small><div style="font-size:22px;font-weight:bold" id="statsFinished">—</div></div></div><details id="modeUsage" style="margin:14px 0;color:#fff"><summary style="cursor:pointer;font-weight:bold;background:#831b50;padding:12px;border-radius:10px;list-style:none;display:flex;justify-content:space-between">モード別の利用状況 <span id="modeUsageSign">＋</span></summary><div style="padding-top:8px"><div style="background:#77204c;border-radius:10px;padding:12px;margin-bottom:8px"><details id="normalRoomUsage"><summary style="cursor:pointer;font-weight:bold;display:block;list-style:none"><div style="display:flex;justify-content:space-between;align-items:center">通常ルーム <span id="normalRoomUsageSign">＋</span></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-weight:normal"><span>稼働中</span><strong id="usage_normal_rooms">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-weight:normal"><span>参加人数</span><strong id="usage_normal_players">—</strong></div></summary><div style="margin:10px 0 0;color:#fff"><div style="font-weight:bold;background:#831b50;padding:8px;border-radius:8px">ドラフト対象別のルーム作成状況</div><div style="background:#77204c;border-radius:10px;padding:10px;margin-top:8px"><table style="width:100%;font-size:12px;border-collapse:collapse;color:inherit"><thead><tr><th style="text-align:left">ドラフト対象</th><th>作成数</th><th>稼働中</th></tr></thead><tbody id="targetUsageRows"></tbody></table><p id="targetUsageStatus" style="font-size:12px">未取得</p><p style="font-size:11px">DBに残っている通常作成ルームを集計。ランダムマッチ・CPU対戦は対象外。稼働中は待機・進行中かつ直近90秒以内の活動があるルーム。</p></div></div></details></div><div style="background:#77204c;border-radius:10px;padding:12px;margin-bottom:8px"><strong>ランダムマッチ</strong><div style="display:flex;justify-content:space-between;margin-top:6px"><span>稼働中</span><strong id="usage_random_rooms">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>参加人数</span><strong id="usage_random_players">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>マッチング待機中</span><strong id="usage_random_waiting">—</strong></div></div><div style="background:#77204c;border-radius:10px;padding:12px;margin-bottom:8px"><strong>CPU対戦</strong><div style="display:flex;justify-content:space-between;margin-top:6px"><span>稼働中</span><strong id="usage_cpu_rooms">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>SHUFFLE DRAFT</span><strong id="usage_cpu_shuffle">—</strong></div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>BATTLE DRAFT</span><strong id="usage_cpu_battle">—</strong></div></div><p id="modeUsageStatus" style="font-size:12px">未取得</p><p style="font-size:12px">CPU対戦は直近90秒以内の稼働通知を集計します。人数は目安です。</p></div></details><p id="statsTime" role="status" style="font-size:12px">未取得</p><button id="statsRefresh" type="button" style="background:#000;color:#fff;width:100%">最新情報に更新</button><p style="font-size:12px">待機中・進行中の参加登録数とCPU対戦の稼働数（取得成功時）です。放置中の参加者や重複参加を含みます。</p><div id="healthPanel" style="border-top:1px solid #ffffff80;margin-top:16px;padding-top:14px"><h3>システム動作状況</h3><div id="healthDb" class="health-line">データベース接続：未確認</div><div id="healthGame" class="health-line">ゲームAPI（公開状態取得）：未確認</div><div id="healthIdols" class="health-line">アイドルデータ：未確認</div><div id="healthImage" class="health-line">画像取得（代表1枚）：未確認</div><p id="healthTime" role="status" aria-live="polite" style="font-size:12px">未確認</p><button id="healthRefresh" type="button" style="background:#000;color:#fff;width:100%">動作状況を確認する</button><p style="font-size:12px">読み取り専用の簡易確認です。無料枠の消費率や実際の指名処理は対象外です。</p></div></section><section class="card" id="betaAdmin"><h3>BATTLE DRAFT β — 管理者テスト（55種）</h3><p>オンライン・CPUともにV55実機テスト版です。楽曲カバーは衣装交換・無規制に対応しています。</p><label>ニックネーム</label><input id="betaNick" placeholder="Uya"><label>オンライン参加上限</label><select id="betaMax"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select><button id="betaCreate" type="button">βルームを作成</button><hr><h3>CPU BATTLE MODE · 55種類</h3><label>CPU人数</label><select id="betaCount"><option value="1" selected>1人</option><option value="2">2人</option><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option><option value="6">6人</option><option value="7">7人</option><option value="8">8人</option></select><label>難易度</label><select id="betaLevel"><option>EASY</option><option selected>NORMAL</option><option>HARD</option></select><p>初期30pt・手札4枚。オンラインと同じ55種類で、あなたとCPUだけの対戦を開始します。</p><p style="font-size:13px">通信あり · 人数が多いほど通信が増えます。まずはCPU 1人がおすすめです。対戦中はこの画面を開いていてください。</p><p id="betaError" role="status" aria-live="polite"></p><button type="button" class="primary" id="betaCpu" style="background:#201832;color:white;padding:16px;width:100%">55種・新役テスト開始</button></section><details id="bugAdmin" class="card report-fold"><summary>不具合報告一覧（過去3日間） <span id="bugCount">—</span></summary><div style="margin-top:12px"><div id="bugStats"></div><div class="bug-section"><h3>不具合報告一覧</h3><label>プレイモード</label><select id="bugModeFilter"></select><label>不具合の種類</label><select id="bugTypeFilter"></select><button id="bugRefresh" type="button" style="width:100%;margin-top:8px">最新情報に更新</button><p id="bugAdminStatus" role="status"></p><div id="bugList"></div></div></div></details><button id="randomAdmin" type="button">ランダムマッチ(Shu)：確認中</button><button id="battleRandomAdmin" type="button">ランダムマッチ(Bat)：確認中</button><button id="adminToggle" type="button">メンテナンス切り替え</button><button id="adminLogout" type="button">ログアウト</button></div><p id="adminMessage" role="status"></p></details>
 
 </main>
 <div id="fx55" hidden><article role="status"></article><button type="button" class="fxExit">スキップ »</button></div><div id="roundEffect" class="hidden" role="status" aria-live="polite"><div id="roundEffectPanel"><div id="roundEffectEn"></div><div id="roundEffectTitle"></div><div id="roundEffectSub"></div><div id="extraChoice" class="hidden" style="text-align:center"><button id="extraContinue" class="primary"></button><button id="extraStop" class="secondary" style="background:var(--deep);color:white;width:100%;margin-top:8px"></button></div></div></div>
@@ -781,6 +801,7 @@ async function refreshRoom(){
  }
  if(session!==current||seq!==refreshSeq||paused)return;
  if(data.battle_beta&&!cpuLocal)await V55.sync(data,current,seq);
+ if(session===current&&seq===refreshSeq&&!paused)await r135CollectFinal(data,current);
  if(session!==current||seq!==refreshSeq||paused)return;
  connectionRestored();teamNames=names;teamSongs=songs;data.is_random_match=data.draft_mode==='random_rounds'||data.league_mode==='shuffle'||( !['current','history','league1','league2'].includes(data.draft_mode)&&data.is_random_match===true);roomState=data;clockOffset=Date.parse(data.server_now)-Date.now();renderRoom();updateTimers();observeRound(data,current);if(!tickBusy)schedulePoll();if(current.v55Practice)void V55.practice.run(current,data);
  }catch(e){if(session===current&&seq===refreshSeq&&!paused)connectionLost(e);throw e;}
@@ -830,6 +851,7 @@ function renderOverview(r){
 }
 
 function battleScore(r,p){
+ if(r135Enabled(r))return r135BattleScore(r,p);
  const team=p.team||[], lookup=new Map(idols.map(i=>[i.id,i]));if(!idolsReady||team.some(x=>!lookup.has(x.id)))return null;
  const overrides=r.battle_beta&&cpuLocal?.betaState?.[p.id]?.roleOverrides||{};for(const [id,o] of Object.entries(overrides)){if(lookup.has(id))lookup.set(id,{...lookup.get(id),...o});}
  const h=r.round_history||[], counts=new Map(), key=x=>JSON.stringify([x.attempt_round??x.round_no,x.idol_id]);for(const x of h)counts.set(key(x),(counts.get(key(x))||0)+1);
@@ -1100,12 +1122,188 @@ function renderGame(){
  if(!active){msg('gameMessage','あなたのドラフトは終了しています。ほかの参加者を待っています。');show('pickArea',false);show('stopGame',false);return}
  if(r.retry_ids&&!r.retry_ids.includes(me.id)){show('pickArea',false);show('stopGame',false);msg('gameMessage','この巡の指名は終了しました。再指名の結果を待っています。');return;}
  if(needsExtra(r,me)){show('pickArea',false);show('stopGame',false);msg('gameMessage','追加指名を選択してください。');return;}
- show('pickArea',!submitted);show('stopGame',!r.retry_ids&&!cpuLocal?.betaRestrictionPhase&&me.team.length>=2&&!submitted);
+ show('pickArea',!submitted);show('stopGame',!r135Enabled(r)&&!r.retry_ids&&!cpuLocal?.betaRestrictionPhase&&me.team.length>=2&&!submitted);
  if(r.battle_beta&&cpuLocal?.betaRestrictionPhase){msg('gameMessage',submitted?'他の参加者の再指名を待っています。':'妨害カードの規制対象です。60秒以内に別のメンバーを指名してください。');renderIdols(me);return;}
  msg('gameMessage',submitted?'指名を受け付けたよ！ほかの参加者の指名を待っています。':(Number(r.logical_round??r.round_no)===1?'センターに指名するメンバーを選んでね。':'指名するメンバーを選んでね。'));
  renderIdols(me);
 }
 let idolPageSize=24, idolFilterKey="";
+const R135Engine=(()=>{
+// R135 candidate: isolated scoring engine; not connected to live HTML or Supabase.
+const leagues=['殿堂入り','リーグ１','リーグ２','リーグ未所属'];
+const roleNames=['箱好き','箱推し','ガチ箱推し','箱推しの極み','完全箱推し','ダブル箱推し','三箱連合','ペアコレクター','DD','真のDD','DDの極み','単色好き','単色推し','単色推しの極み','推し色染め','レインボー','ナインレインボー','トリコロール','バイカラー','カラーペアーズ','四勢力制覇','エリート集団','下克上','原石発掘','古参の威厳','四勢力均衡','一勢力統一','独占指名','運命の出会い'];
+const total=o=>Object.values(o).reduce((a,b)=>a+b,0);
+const best=(...a)=>a.reduce((x,y)=>total(y)>total(x)?y:x,{});
+const hist=a=>{let h=Object.create(null);for(const v of a)if(v)h[v]=(h[v]||0)+1;return h};
+const completePt=[0,0,30,45,60,75,90,110,130,150];
+const one=(name,pt)=>({[name]:pt});
+const canonicalLeague=s=>String(s||'').replace('リーグ1','リーグ１').replace('リーグ2','リーグ２');
+function groupRoles(team,sizes){
+ const g=hist(team.map(x=>x.group)),counts=Object.values(g).sort((a,b)=>b-a);
+ let focus={};
+ for(const [name,n] of Object.entries(g)){
+  const size=Number(sizes[name]);if(!size||n<2)continue;
+  const original=team.filter(x=>x.group===name&&x.originalGroup===name).length;
+  const v=original===size&&size>=2&&size<=9?one('完全箱推し',completePt[size]):100*n>=80*size?one('箱推しの極み',45):100*n>=60*size?one('ガチ箱推し',30):100*n>=40*size?one('箱推し',20):100*n>=25*size?one('箱好き',5):{};
+  focus=best(focus,v);
+ }
+ const multi=best(counts.filter(n=>n>=3).length>=2?one('ダブル箱推し',50):{},counts.filter(n=>n>=2).length>=4?one('ペアコレクター',70):{},counts.join(',')==='3,3,3'?one('三箱連合',90):{});
+ const diversity=counts.length===9?one('真のDD',60):counts.length>=6?one('DD',25+10*(counts.length-6)):{};
+ return {...best(focus,multi),...diversity};
+}
+function leagueRoles(team){
+ const h=hist(team.map(x=>canonicalLeague(x.league))),[a,b,c,d]=leagues.map(x=>h[x]||0);
+ if(Math.max(a,b,c,d)===9)return one('一勢力統一',100);
+ const tier=n=>({6:25,7:35,8:45,9:60})[n],out={};
+ if(a+b>=6)out['エリート集団']=tier(a+b);
+ if(c+d>=6)out['下克上']=tier(c+d);
+ if(a>=3)out['古参の威厳']=20;
+ if(d>=3)out['原石発掘']=20;
+ if(a&&b&&c&&d){if([a,b,c,d].sort((x,y)=>x-y).join(',')==='2,2,2,3')out['四勢力均衡']=60;else out['四勢力制覇']=20;}
+ return out;
+}
+function colorRoles(assigned){
+ const h=hist(assigned),counts=Object.values(h).sort((a,b)=>b-a),n=counts[0]||0,k=counts.length,center=h[assigned[0]]||0;
+ const single=n===9?one('単色推しの極み',120):n===2?one('単色好き',5):n>=3?one('単色推し',({3:15,4:25,5:40,6:55,7:70,8:85})[n]):{};
+ const colored=center>=5&&center<9?one('推し色染め',50+(center-5)*15):{};
+ const rainbow=k===9?one('ナインレインボー',60):k>=5?one('レインボー',10+(k-5)*10):{};
+ const shape=counts.join(',')==='3,3,3'?one('トリコロール',80):counts.join(',')==='5,4'?one('バイカラー',90):counts.join(',')==='2,2,2,2,1'?one('カラーペアーズ',65):{};
+ return best({...best(single,colored),...rainbow},shape);
+}
+function compositionRoles(team,sizes){
+ if(team.length>9)throw Error('V55 team cap exceeded');
+ const g=groupRoles(team,sizes),l=leagueRoles(team);let out=null;
+ const choices=team.map(x=>{let cs=[...new Set((x.colors||[]).filter(c=>c&&c!=='カラー未設定'))].sort();return cs.length?cs:[null]});
+ const walk=a=>{
+  if(a.length===team.length){
+   const gg={...g},cc=colorRoles(a);
+   if(gg['真のDD']&&cc['ナインレインボー']){delete gg['真のDD'];delete cc['ナインレインボー'];gg['DDの極み']=150;}
+   const r={...gg,...l,...cc};if(!out||total(r)>total(out))out=r;return;
+  }
+  for(const c of choices[a.length])walk([...a,c]);
+ };
+ walk([]);return out||{};
+}
+function score(team,sizes,{soloCount=0,ninthId=null,oshiId=null}={}){
+ const comp=compositionRoles(team,sizes),roles={...comp};
+ if(team.length===9&&soloCount===9)roles['独占指名']=50;
+ if(team.length===9&&ninthId&&team.some(x=>x.id===ninthId)){
+  const before=compositionRoles(team.filter(x=>x.id!==ninthId),sizes);
+  if(Object.keys(comp).some(k=>!Object.hasOwn(before,k)))roles['運命の出会い']=15;
+ }
+ const oshi={};
+ if(oshiId&&team.some(x=>x.id===oshiId)){
+  oshi['推しメン獲得']=10;if(team[0]?.id===oshiId)oshi['推しメンセンター']=15;
+  const without=compositionRoles(team.filter(x=>x.id!==oshiId),sizes);
+  for(const k of Object.keys(comp))if(!Object.hasOwn(without,k))oshi['推しメンコンボ：'+k]=5;
+ }
+ return {roles,oshi,rolePt:total(roles),oshiPt:total(oshi),completionPt:team.length===9?10:0};
+}
+// Caller supplies only visible eligible candidates. No access to opponents' hidden data.
+function candidateAssist(team,sizes,candidates,opts={}){
+ if(team.length>=9)return [];
+ const baseline=score(team,sizes,opts),current=baseline.rolePt+baseline.oshiPt+baseline.completionPt,ids=new Set(team.map(x=>x.id));
+ return candidates.filter(x=>!ids.has(x.id)).map(x=>{
+  const next=score([...team,x],sizes,{...opts,ninthId:null});
+  const changes=[...new Set([...Object.keys(baseline.roles),...Object.keys(next.roles),...Object.keys(baseline.oshi),...Object.keys(next.oshi)])].map(name=>({name,delta:(next.roles[name]||next.oshi[name]||0)-(baseline.roles[name]||baseline.oshi[name]||0)})).filter(x=>x.delta);
+  if(next.completionPt!==baseline.completionPt)changes.push({name:'9人編成完了',delta:next.completionPt-baseline.completionPt});
+  return {id:x.id,name:x.name,delta:next.rolePt+next.oshiPt+next.completionPt-current,changes,composition:next.roles};
+ }).sort((a,b)=>b.delta-a.delta||String(a.id).localeCompare(String(b.id)));
+}
+
+return {score,candidateAssist,roleNames};
+})();
+// R135 dedicated V55 practice-only role assist.
+const r135RoleInfo=Object.freeze({
+'箱好き':'同一グループ25%以上（最低2人）','箱推し':'同一グループ40%以上（最低2人）','ガチ箱推し':'同一グループ60%以上（最低2人）','箱推しの極み':'同一グループ80%以上（最低2人）','完全箱推し':'本来の現役メンバー全員を獲得','ダブル箱推し':'3人以上のグループが2組','三箱連合':'3人ずつ3グループ','ペアコレクター':'2人以上のグループが4組','DD':'6〜8グループ','真のDD':'9グループ','DDの極み':'9グループ・9色','単色好き':'同色2人','単色推し':'同色3〜8人','単色推しの極み':'9人同色','推し色染め':'センターと同じ色5〜8人','レインボー':'5〜8色','ナインレインボー':'9色','トリコロール':'3色×3人','バイカラー':'5人＋4人の2色','カラーペアーズ':'2人×4色＋1人','四勢力制覇':'4カテゴリー全て','エリート集団':'殿堂入り・リーグ1が6人以上','下克上':'リーグ2・未所属が6人以上','原石発掘':'リーグ未所属3人以上','古参の威厳':'殿堂入り3人以上','四勢力均衡':'3・2・2・2人の4カテゴリー','一勢力統一':'9人全員が同一カテゴリー','独占指名':'現在の編成9人を単独指名で獲得','運命の出会い':'第9巡獲得で新たな編成役が成立'
+});
+const r135Enabled=r=>!!(r?.battle_beta&&r?.v55?.registered&&Number(r.v55.role_version)===135&&session?.v55Practice&&!cpuLocal);
+const r135Team=a=>(a?.team||[]).map(x=>({id:x.id,name:x.name,group:x.group_name,originalGroup:x.original_group,colors:x.colors||[],league:x.league}));
+function r135Candidate(i,r){return {id:i.id,name:i.name,group:i.group_name,originalGroup:i.group_name,colors:colorsOf(i),league:i.league||r.battle_tags?.[i.group_name]||'リーグ未所属'}}
+function r135PreviewMap(a,pool,r){
+ if(!a?.available||!a.score||!Array.isArray(a.team)||!a.group_sizes)return null;
+ const team=r135Team(a),opts={oshiId:a.oshi_id||null};
+ const baseline=R135Engine.score(team,a.group_sizes,opts);
+ const historyPt=Number(a.score.roles?.['独占指名']||0)+Number(a.score.roles?.['運命の出会い']||0);
+ if(baseline.rolePt+baseline.completionPt!==Number(a.score.role_pt)-historyPt||baseline.oshiPt!==Number(a.score.oshi_pt))return null;
+ return new Map(R135Engine.candidateAssist(team,a.group_sizes,pool.map(i=>r135Candidate(i,r)),opts).map(x=>[x.id,x]));
+}
+let r135Cache={key:'',map:null};
+function r135Assist(me,pool){
+ const r=roomState;
+ show('r135AssistPanel',r135Enabled(r));
+ if(!r135Enabled(r))return null;
+ const a=r.v55.role_assist,checked=$('r135PredictToggle').checked;
+ if(!a?.available||a.player_id!==me?.id||r.v55.error){
+  setMarkup('r135AssistBody','<p class="muted">役情報を取得中です。指名はそのまま行えます。</p>');
+  return null;
+ }
+ const roles=Object.entries(a.score?.roles||{}),completed=Number(a.score?.completion_pt)||0;
+ const roleLine=(name,pts,desc='')=>'<div class="r135RoleLine"><div><b>✓ '+esc(name)+'</b>'+(desc?'<small>'+esc(desc)+'</small>':'')+'</div><strong>+'+pts+'pt</strong></div>';
+ let html='<div class="r135SectionHead">成立中の役 <span>'+Number(a.score?.role_pt||0)+' pt</span></div>';
+ html+=roles.map(([n,p])=>roleLine(n,Number(p),r135RoleInfo[n]||'')).join('')||'<p class="muted">まだ成立していません。</p>';
+ if(completed)html+=roleLine('9人編成ボーナス',completed);
+ const key=JSON.stringify([session.code,a.team,a.group_sizes,a.oshi_id,a.score?.role_pt,a.score?.oshi_pt,pool.map(i=>[i.id,i.group_name,i.member_colors,i.league]),r.battle_tags]);
+ if(checked&&key!==r135Cache.key){
+  let map=null;try{map=r135PreviewMap(a,pool,r)}catch(e){console.warn('R135 role assist:',e)}
+  r135Cache={key,map};
+ }
+ const map=checked?r135Cache.map:null;
+ if(checked){
+  html+='<div class="r135SectionHead r135NearHead">あと1人で狙える役</div>';
+  if(!map)html+='<p class="muted">予測ptを確認中です。現在の役ptはサーバー集計値です。</p>';
+  else{
+   const near=new Map();
+   for(const pick of map.values())for(const c of pick.changes){
+    if(c.delta<=0||!Object.hasOwn(r135RoleInfo,c.name)||c.name==='独占指名'||c.name==='運命の出会い')continue;
+    const old=near.get(c.name)||{name:c.name,best:0,count:0,delta:0};old.best=Math.max(old.best,c.delta);old.delta=Math.max(old.delta,pick.delta);old.count++;near.set(c.name,old);
+   }
+   const targets=[...near.values()].sort((a,b)=>b.best-a.best||b.delta-a.delta||a.name.localeCompare(b.name,'ja')).slice(0,5);
+   html+=targets.length?targets.map(x=>'<div class="r135Goal"><div><b>'+esc(x.name)+'</b><small>'+esc(r135RoleInfo[x.name])+' · 候補'+x.count+'人</small></div><strong>最大 +'+x.best+'pt</strong></div>').join(''):'<p class="muted">今すぐ新規成立・加点できる編成役はありません。</p>';
+  }
+  html+='<p class="r135Foot">予測は指名成功時の編成・推しメン・9人ボーナスの増減です。カード効果、抽選、指名履歴による役は含みません。</p>';
+ }
+ setMarkup('r135AssistBody',html);
+ return map;
+}
+function r135PreviewChip(preview){
+ if(!preview)return '';
+ const d=preview.delta,sign=d>0?'+'+d:d<0?'−'+Math.abs(d):'±0';
+ const gains=preview.changes.filter(x=>x.delta>0&&Object.hasOwn(r135RoleInfo,x.name)).sort((a,b)=>b.delta-a.delta).slice(0,2);
+ return '<span class="r135PickDelta '+(d>0?'r135Gain':d<0?'r135Loss':'r135Neutral')+'"><b>'+sign+' pt</b><small>'+esc(gains.map(x=>x.name).join('・')||'予測増減')+'</small></span>';
+}
+function r135ConfirmText(preview){
+ if(!preview)return '';
+ const fmt=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'±0';
+ return '\n\n予測増減：'+fmt(preview.delta)+'pt（指名成功時）'+preview.changes.map(x=>'\n'+x.name+' '+fmt(x.delta)+'pt').join('');
+}
+const r135FinalCache=new WeakMap();
+async function r135CollectFinal(r,s){
+ if(!r?.v55?.registered||Number(r.v55.role_version)!==135||!s?.v55Practice||r.status!=='finished')return;
+ let cached=r135FinalCache.get(s);
+ if(!cached){
+  cached={};r135FinalCache.set(s,cached);
+  await Promise.allSettled(s.v55Practice.bots.map(async b=>{
+   const v=await rpc('beta_v55_ui_state',{p_code:s.code,p_token:b.token});
+   if(Number(v?.role_version)===135&&v.role_assist?.available&&v.role_assist.player_id===b.player_id)cached[b.player_id]=v.role_assist;
+  }));
+ }
+ r.r135FinalScores=cached;
+}
+function r135BattleScore(r,p){
+ const total=r.v55?.points?.[p.id];if(!Number.isFinite(total))return null;
+ const a=p.id===session?.player_id?r.v55.role_assist:r.status==='finished'?r.r135FinalScores?.[p.id]:null;
+ const rows=[];
+ if(a?.available&&a.player_id===p.id&&a.score){
+  for(const [n,pt] of Object.entries(a.score.roles||{}))rows.push([n,r135RoleInfo[n]||'成立役',Number(pt),1,1]);
+  if(Number(a.score.completion_pt))rows.push(['9人編成ボーナス','9人獲得',Number(a.score.completion_pt),1,1]);
+  for(const [n,pt] of Object.entries(a.score.oshi_roles||{}))rows.push([n,'推しメンボーナス',Number(pt),1,1]);
+  const diff=total-rows.reduce((a,m)=>a+m[2],0);
+  if(diff)rows.push(['βポイント調整','初期pt・じゃんけん・カード効果等（役ptとの差額）',diff,1,1]);
+ }else rows.push(['βポイント調整','サーバー集計値（役の内訳未取得）',total,1,1]);
+ return {rows,total};
+}
+
 function renderIdols(me){
  if(!idolsReady){setMarkup('idolList','<p class="muted">メンバーデータを取得中です…</p>');return;}
  const q=$('idolSearch').value.trim().toLowerCase(),g=$('groupFilter').value;
@@ -1113,12 +1311,16 @@ function renderIdols(me){
  const blocked=new Set(roomState.battle_beta&&cpuLocal?.betaRestrictions?.length?betaBlockedIds(me):[]);
  const appearanceBlocked=new Set(roomState.battle_beta&&!cpuLocal?(roomState.v55?.appearance_invalidations||[]).filter(a=>a.player_id===me.id&&a.idol_id&&Number(a.logical_round)===Number(roomState.logical_round??roomState.v55.logical_round)&&Number(a.physical_round)>=Number(roomState.round_no)-Number(roomState.retry_no||0)&&Number(a.physical_round)<=Number(roomState.round_no)).map(a=>a.idol_id):[]);
  for(const id of appearanceBlocked)blocked.add(id);
- const list=eligibleIdols().filter(i=>(!g||i.group_name===g)&&matchesColor(i,selectedColor)&&(!q||i.name.toLowerCase().includes(q)||i.group_name.toLowerCase().includes(q)));
+ const eligible=eligibleIdols();
+ const available=eligible.filter(i=>!blocked.has(i.id)&&(!taken.has(i.id)||betaHiddenId(i.id)));
+ const rolePreview=r135Assist(me,available);
+ const list=eligible.filter(i=>(!g||i.group_name===g)&&matchesColor(i,selectedColor)&&(!q||i.name.toLowerCase().includes(q)||i.group_name.toLowerCase().includes(q)));
  const filterKey=JSON.stringify([q,g,selectedColor,session?.code]);if(filterKey!==idolFilterKey){idolFilterKey=filterKey;idolPageSize=24;}
- if(!setMarkup('idolList',list.slice(0,idolPageSize).map(i=>`<button class="idol" ${blocked.has(i.id)||taken.has(i.id)&&!betaHiddenId(i.id)?'disabled':''} data-id="${i.id}" style="${roomState.pending_idol===i.id?'outline:3px solid #FFD600':''}">${portrait(i)}${esc(i.name)}<small>${esc(i.group_name)}${appearanceBlocked.has(i.id)?' · 出演順変更・今巡指名不可':blocked.has(i.id)?' · 規制対象':taken.has(i.id)&&!betaHiddenId(i.id)?' · 指名済み':''}</small></button>`).join('')+(list.length>idolPageSize?'<button type="button" id="moreIdols" class="secondary" style="grid-column:1/-1">さらに24人表示</button>':'')||'<p class="muted">該当するメンバーがいません。</p>'))return;
+ if(!setMarkup('idolList',list.slice(0,idolPageSize).map(i=>`<button class="idol" ${blocked.has(i.id)||taken.has(i.id)&&!betaHiddenId(i.id)?'disabled':''} data-id="${i.id}" style="${roomState.pending_idol===i.id?'outline:3px solid #FFD600':''}">${portrait(i)}${esc(i.name)}<small>${esc(i.group_name)}${appearanceBlocked.has(i.id)?' · 出演順変更・今巡指名不可':blocked.has(i.id)?' · 規制対象':taken.has(i.id)&&!betaHiddenId(i.id)?' · 指名済み':''}</small>${rolePreview&&(!blocked.has(i.id)&&(!taken.has(i.id)||betaHiddenId(i.id)))?r135PreviewChip(rolePreview.get(i.id)):''}</button>`).join('')+(list.length>idolPageSize?'<button type="button" id="moreIdols" class="secondary" style="grid-column:1/-1">さらに24人表示</button>':'')||'<p class="muted">該当するメンバーがいません。</p>'))return;
  if($('moreIdols'))$('moreIdols').onclick=()=>{idolPageSize+=24;renderIdols(me)};
- $('idolList').querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{if(pickBusy||dialogResolve)return;pickBusy=true;const current=session,round=roomState.round_no,id=b.dataset.id;try{if(betaHiddenId(id)){await gameDialog('このメンバーはすでに獲得されています。','指名できません','OK',false);return;}await rpc('select_draft_pick',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});const yes=await gameDialog((idols.find(i=>i.id===id)?.name||b.textContent)+' を指名しますか？\n時間切れ時は選択中のメンバーを自動確定します。','指名確認','指名確定');if(yes&&session===current&&roomState?.round_no===round&&roomState?.status==='playing')await rpc('submit_draft_pick_timed',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});await refreshRoom()}catch(e){fail(e);try{await refreshRoom()}catch{}}finally{pickBusy=false}});
+ $('idolList').querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{if(pickBusy||dialogResolve)return;pickBusy=true;const current=session,round=roomState.round_no,id=b.dataset.id;try{if(betaHiddenId(id)){await gameDialog('このメンバーはすでに獲得されています。','指名できません','OK',false);return;}await rpc('select_draft_pick',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});const yes=await gameDialog((idols.find(i=>i.id===id)?.name||b.textContent)+' を指名しますか？\n時間切れ時は選択中のメンバーを自動確定します。'+r135ConfirmText(rolePreview?.get(id)),'指名確認','指名確定');if(yes&&session===current&&roomState?.round_no===round&&roomState?.status==='playing')await rpc('submit_draft_pick_timed',{p_code:current.code,p_token:current.token,p_idol_id:id,p_round:round});await refreshRoom()}catch(e){fail(e);try{await refreshRoom()}catch{}}finally{pickBusy=false}});
 }
+$('r135PredictToggle').onchange=()=>{if(roomState&&session)renderIdols(roomState.players.find(p=>p.id===session.player_id));};
 $('idolSearch').oninput=()=>{if(roomState)renderIdols(roomState.players.find(p=>p.id===session.player_id))};
 $('groupFilter').onchange=()=>{if(roomState)renderIdols(roomState.players.find(p=>p.id===session.player_id))};
 $('extraContinue').onclick=async()=>{const b=$('extraContinue');if(b.disabled||$('extraStop').disabled)return;b.disabled=$('extraStop').disabled=true;try{const p=roomState.players.find(p=>p.id===session.player_id);await rpc('accept_extra_draft',{p_code:session.code,p_token:session.token,p_count:p.team.length});await refreshRoom()}catch(e){fail(e)}finally{b.disabled=$('extraStop').disabled=false}};
@@ -1637,18 +1839,20 @@ const practice=(()=>{
  const sessions=new WeakMap();
  const live=s=>s===session&&!paused&&!cpuLocal&&allowed();
  const status=t=>{const node=$('botStatus');if(node)node.textContent=t};
- function pick(p,r,bot,level,excluded){
+ function pick(p,r,bot,level,excluded,v){
   const used=new Set(r.players.flatMap(q=>q.team.map(i=>i.id)));
   const pool=active().filter(i=>!used.has(i.id)&&!excluded.has(i.id));
   if(!pool.length)return null;
   if(level==='EASY')return random(pool);
   const hard=level==='HARD',profile=bot.profile||{},groups={},colors={};
+  let roleCandidates=null;if(Number(v?.role_version)===135)try{roleCandidates=r135PreviewMap(v.role_assist,pool,r)}catch(e){console.warn('CPU role assist',e)}
   for(const i of p.team){groups[i.group_name]=(groups[i.group_name]||0)+1;for(const color of colorsOf(i))colors[color]=(colors[color]||0)+1}
   let best=-Infinity,choice;
   for(const i of pool){
    const cs=colorsOf(i),g=i.group_name;
    let value=step()*(hard?5:14)+(groups[g]||0)*3+Math.max(0,...cs.map(x=>colors[x]||0))*2;
    if(i.id===bot.oshi)value+=hard?24:9;
+   if(roleCandidates?.has(i.id))value+=(hard ? .85 : .30)*roleCandidates.get(i.id).delta;
    if(profile.type==='group'&&profile.target===g||profile.type==='color'&&cs.includes(profile.target)||profile.type==='league'&&r.battle_tags?.[g]===profile.target)value+=5;
    if(hard&&profile.type==='block')value+=Math.max(0,...r.players.filter(q=>q!==p).map(q=>q.team.filter(x=>x.group_name===g).length))*3;
    if(value>best){best=value;choice=i}
@@ -1750,7 +1954,7 @@ const practice=(()=>{
      }
      if(canPick&&v.phase==='picking'&&v.fire_waiting!==true&&!v.optional?.blocking){
       const avoid=state.avoid.get(id)||new Set();state.avoid.set(id,avoid);
-      const i=pick(p,r,bot,level,avoid);
+      const i=pick(p,r,bot,level,avoid,v);
       if(!i)return;
       if(!r.retry_no&&!r.retry_ids&&!v.banned&&!v.sets.length&&!state.done.has(id)&&!v.hand.cards.some(x=>x.state==='delayed')){
        state.done.add(id);
@@ -1795,8 +1999,8 @@ const practice=(()=>{
    if(!pool.length)throw Error('メンバーを取得できません');
    clearTimeout(poller);refreshSeq++;
    feedback.textContent='V55ルームを準備中…';
-   host=await rpc('create_battle_v55_room',{p_nickname:draftNick($('betaNick')),p_max_players:n+1});
-   if(!host?.registered||!host.code||!host.token)throw Error('V55登録を確認できませんでした');
+   host=await rpc('create_battle_v55_role_test_room_r135',{p_nickname:draftNick($('betaNick')),p_max_players:n+1});
+   if(!host?.registered||Number(host.role_version)!==135||!host.code||!host.token)throw Error('R135専用テストルームの登録を確認できませんでした');
    const bots=[];
    await saveOshi(host,oshi);
    for(let i=1;i<=n;i++){
