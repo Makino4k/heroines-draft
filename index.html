@@ -1370,6 +1370,8 @@ function r135BattleScore(r,p){
   for(const [n,pt] of Object.entries(a.score.roles||{}))rows.push([n,r135RoleInfo[n]||'成立役',Number(pt),1,1]);
   if(Number(a.score.completion_pt))rows.push(['9人編成ボーナス','9人獲得',Number(a.score.completion_pt),1,1]);
   for(const [n,pt] of Object.entries(a.score.oshi_roles||{}))rows.push([n,'推しメンボーナス',Number(pt),1,1]);
+  const rev=p.id===session?.player_id&&r.v55.revenge_auto_enabled===true?(r.v55.revenge_auto_events||[]).filter(x=>Number(x.cycle)===Number(r.v55.cycle)).reduce((a,x)=>a+Number(x.earned_pt||0),0):0;
+  if(rev)rows.push(['リベンジライブ','自動発動',rev,1,1]);
   const diff=total-rows.reduce((a,m)=>a+m[2],0);
   if(diff)rows.push(['βポイント調整','初期pt・じゃんけん・カード効果等（役ptとの差額）',diff,1,1]);
  }else rows.push(['βポイント調整','サーバー集計値（役の内訳未取得）',total,1,1]);
@@ -1762,6 +1764,16 @@ const Concert55=(()=>{
     seen.push(rule.id);try{sessionStorage.setItem(storageKey,JSON.stringify(seen.slice(-100)))}catch{}
    }
   }
+  if(v.revenge_auto_enabled===true&&Array.isArray(v.revenge_auto_events)&&!active&&!queue.length&&!document.hidden&&!document.querySelector('dialog[open]')&&!r.battles?.length){
+   const sk='r143-revenge:'+s.code+':'+s.player_id;
+   let seen=[];try{seen=JSON.parse(sessionStorage.getItem(sk)||'[]')}catch{}
+   if(!Array.isArray(seen))seen=[];
+   const e=[...v.revenge_auto_events].reverse().find(x=>x.earned_pt===50&&Number(x.cycle)===Number(v.cycle)&&Number(x.physical_round)>=Number(r.round_no)-1&&!seen.includes(x.cycle+'/'+x.logical_round));
+   if(e&&once('revenge/'+e.cycle+'/'+e.logical_round)){
+    add('card',label('AUTO ACTIVATION')+big('リベンジライブ')+bar('再指名成功！　＋50pt'),1800,'#eabf58');
+    seen.push(e.cycle+'/'+e.logical_round);try{sessionStorage.setItem(sk,JSON.stringify(seen.slice(-30)))}catch{}
+   }
+  }
   if(v.registered){
    const hand=v.hand?.cards||[],sets=new Set((v.sets||[]).map(x=>x.slot));
    const el=$('betaHandView');el.classList.add('fxActive');
@@ -1790,7 +1802,7 @@ const Concert55=(()=>{
    for(const name of new Set(events)){
     const m=Object.values(master).find(x=>x.name===name);
     const blocked=r135Enabled(r)&&v.card_outcomes?.some(e=>e.card_name===name&&Number(e.physical_round)===Number(r.round_no)&&['lost','blocked'].includes(e.kind));
-    if(m&&!blocked&&once('cut/'+frame+'/'+name))cut(m)
+    if(m&&!blocked&&!(name==='リベンジライブ'&&v.revenge_auto_enabled===true)&&once('cut/'+frame+'/'+name))cut(m)
    }
   }
   for(const b of r.battles||[])if(b.players.includes(s.player_id)&&!b.submitted.includes(s.player_id)&&once('vs/'+frame+'/'+b.idol_id+'/'+b.attempt)){
@@ -2059,12 +2071,14 @@ function fields(el,id,r,v){
  }).catch(()=>s.options[0].text='取得失敗。開き直してください')
  }
  if(id===33){
- let opts=v.hand.cards.filter(x=>x.state==='unused'&&master[x.card_id]?.unrestricted_allowed&&![21,33].includes(x.card_id)&&!v.sets?.some(y=>y.card_id===x.card_id));
+ let opts=v.hand.cards.filter(x=>x.state==='unused'&&master[x.card_id]?.unrestricted_allowed&&!(x.card_id===6&&v.revenge_auto_enabled===true)&&![21,33].includes(x.card_id)&&!v.sets?.some(y=>y.card_id===x.card_id));
  let s=select('無規制の対象','unrestricted_target_card',opts.map(x=>[x.name,x.name])),sub=document.createElement('div'),read=()=>({});el.append(sub);
  s.onchange=()=>{sub.replaceChildren();read=fields(sub,opts.find(x=>x.name===s.value)?.card_id,r,v)};out.push(()=>({unrestricted_target_data:read()}))
  }
  return ()=>Object.assign({},...out.map(f=>f()))
 }
+const r143RevAuto=(m,v)=>m.card_id===6&&v?.revenge_auto_enabled===true;
+const r143RevDesc="SET不要。通常の指名競合に敗れ、同じ巡で再指名に成功すると自動発動して50ptを獲得し、使用済みになります。出演順変更などによる指名取消は敗北に含みません。出禁中・失効済みは発動しません。無規制の対象外。";
 const cost=(m,v)=>m.card_id===54?(v.hiked?'30〜100pt':'15〜50pt'):m.dynamic_cost?'変動制':m.base_cost*(v.hiked?2:1)+'pt'+(m.deferred_cost?' 後払い':'');
 function draw(r,el){
  const v=r.v55;
@@ -2077,8 +2091,8 @@ function draw(r,el){
  const m=master[h.card_id];if(!m)return '';
  const set=sets.some(s=>s.slot===h.slot);
  const outcomeStatus=r135Enabled(r)?r137EventStatus(v,h):'';
- return '<button type="button" class="vc '+(set?'vset':'')+'" data-i="'+i+'" data-cat="'+m.category+'" data-spent="'+['used','lost'].includes(h.state)+'"><span class="v55-card-top"><span>'+['','POINT','SKILL','TRAP','RESET'][m.category]+'</span><span class="v55-card-cost">'+esc(cost(m,v))+'</span></span><span class="v55-emblem" aria-hidden="true"></span><strong>'+esc(m.name)+'</strong><small class="v55-card-status">'+(outcomeStatus?esc(outcomeStatus):set?'✓ SET':({used:'使用済み',lost:'消失',delayed:'遅延',active:'発動中'})[h.state]||({set:'詳細を見る',optional:'任意発動',automatic:'自動発動'})[m.trigger_type])+'</small></button>'
- }).join('')+'</div>'+(sets.length&&!blocked?'<button type="button" data-undo>SETをすべて取り消す</button>':'')+'<small>'+esc(v.fireError?'炎上の受付を確認できません。再試行します。':notice)+'</small>'+r141Presentation.history(r,v);
+ return '<button type="button" class="vc '+(set?'vset':'')+'" data-i="'+i+'" data-cat="'+m.category+'" data-spent="'+['used','lost'].includes(h.state)+'"><span class="v55-card-top"><span>'+['','POINT','SKILL','TRAP','RESET'][m.category]+'</span><span class="v55-card-cost">'+esc(cost(m,v))+'</span></span><span class="v55-emblem" aria-hidden="true"></span><strong>'+esc(m.name)+'</strong><small class="v55-card-status">'+(outcomeStatus?esc(outcomeStatus):set?'✓ SET':({used:'使用済み',lost:'消失',delayed:'遅延',active:'発動中'})[h.state]||(r143RevAuto(m,v)?'自動発動':({set:'詳細を見る',optional:'任意発動',automatic:'自動発動'})[m.trigger_type]))+'</small></button>'
+ }).join('')+'</div>'+(sets.length&&!blocked?'<button type="button" data-undo>SETをすべて取り消す</button>':'')+'<small>'+esc(v.fireError?'炎上の受付を確認できません。再試行します。':notice)+'</small>'+r141Presentation.history(r,v)+(v.revenge_auto_enabled===true&&v.revenge_auto_events?.length?'<p class="notice" style="font-weight:700">リベンジライブ：第'+esc(v.revenge_auto_events.at(-1).logical_round)+'巡 自動発動 ＋50pt</p>':'');
  if(el.dataset.snapshot!==html||!el.querySelector('.vhead')){el.innerHTML=html;el.dataset.snapshot=html;
  const identity=[r.code,v.cycle,...cards.map(h=>h.card_id)].join('/');
  if(cards.length&&el.dataset.dealt!==identity){el.querySelector('.vgrid')?.classList.add('deal');el.dataset.dealt=identity}}
@@ -2087,9 +2101,10 @@ function draw(r,el){
  if(e.target.closest('[data-undo]'))return send('beta_online_set_card',{p_round:r.round_no,p_card:null,p_target:{}});
  const b=e.target.closest('[data-i]');if(!b)return;
  const h=cards[b.dataset.i],m=master[h.card_id],id=m.card_id,box=open(r.round_no+'/'+h.slot,m.name);
- box.innerHTML='<p>'+esc(desc[id])+'</p><p>第'+m.min_round+'〜'+m.max_round+'巡 · '+cost(m,v)+'</p>';
+ box.innerHTML='<p>'+esc(r143RevAuto(m,v)?r143RevDesc:desc[id])+'</p><p>第'+m.min_round+'〜'+m.max_round+'巡 · '+cost(m,v)+'</p>';
  if(r135Enabled(r)){const outcome=r137CardEvent(v,h);if(outcome)box.insertAdjacentHTML('beforeend','<p class="r136DuelExplain"><b>'+esc(r137EventStatus(v,h))+'</b><br>'+esc(outcome.detail||'発動結果')+'</p>');}
- if(m.trigger_type!=='set')box.append(id===15?'自動的に処理されます。':'発動条件を満たすと回答画面が開きます。');
+ if(r143RevAuto(m,v))box.append('発動条件を満たすと自動的に処理されます。');
+ else if(m.trigger_type!=='set')box.append(id===15?'自動的に処理されます。':'発動条件を満たすと回答画面が開きます。');
  else if(!blocked&&h.state==='unused'&&v.logical_round>=m.min_round&&v.logical_round<=m.max_round&&!sets.some(x=>x.slot===h.slot)){
  const read=fields(box,id,r,v);
  btn(box,'SETする',()=>{if(session!==owner||!roomState?.v55?.registered||lock(roomState,roomState.v55)||roomState.round_no!==r.round_no||roomState.v55.cycle!==v.cycle)return close();try{send('beta_online_set_card',{p_round:r.round_no,p_card:m.name,p_target:read()})}catch(e){if(e.message!=='未選択')throw e}}).dataset.set='1'
@@ -2149,7 +2164,7 @@ const practice=(()=>{
    if(id===20){const old=random(hand.filter(x=>x.state==='used'&&master[x.card_id]?.encore_allowed));return old&&{target_card_id:old.card_id}}
    if(id===21){const from=random(v.covers||[]);if(!from)return;const more=from.card_id===33?data(33):{};return more&&{copied_from_set_id:from.set_id,...more}}
    if(id===33){
-    const options=hand.filter(x=>x.state==='unused'&&![21,33].includes(x.card_id)&&master[x.card_id]?.unrestricted_allowed).map(x=>({x,t:data(x.card_id)})).filter(y=>y.t);
+    const options=hand.filter(x=>x.state==='unused'&&![21,33].includes(x.card_id)&&!(x.card_id===6&&v.revenge_auto_enabled===true)&&master[x.card_id]?.unrestricted_allowed).map(x=>({x,t:data(x.card_id)})).filter(y=>y.t);
     const y=random(options);return y&&{unrestricted_target_card:y.x.name,unrestricted_target_data:y.t}
    }
    if([24,25,26,27,28,29,32].includes(id)){
@@ -2172,7 +2187,7 @@ const practice=(()=>{
   let plans=[];
   for(const x of hand){
    const m=master[x.card_id],n=v.logical_round;
-   if(!m||x.state!=='unused'||m.trigger_type!=='set'||n<m.min_round||n>m.max_round||m.base_cost*(v.hiked?2:1)>v.points[p.id])continue;
+   if(!m||x.state!=='unused'||r143RevAuto(m,v)||m.trigger_type!=='set'||n<m.min_round||n>m.max_round||m.base_cost*(v.hiked?2:1)>v.points[p.id])continue;
    const t=data(x.card_id);if(!t)continue;
    const league=choice.league||r.battle_tags?.[choice.group_name],want=({2:'リーグ未所属',3:'殿堂入り',4:'リーグ１',5:'リーグ２'})[x.card_id];
    if(want&&league&&want!==league&&level!=='EASY')continue;
@@ -2299,7 +2314,7 @@ const practice=(()=>{
  return {start,run}
 })();
 
-return {guideCards:()=>Object.values(master).map(m=>({...m,description:desc[m.card_id]})),practice,draw,sync,timer,stage:(r,s)=>Concert55.watch(r,s,master),blocked:r=>r.battle_beta&&!cpuLocal&&(r.v55?.error||processing(r.v55)||r.v55?.fire_waiting===true||r.v55?.optional?.blocking||r.v55?.registered&&question(r.v55))}
+return {guideCards:()=>Object.values(master).map(m=>m.card_id===6?({...m,trigger_type:'automatic',unrestricted_allowed:false,cover_allowed:false,description:r143RevDesc}):({...m,description:desc[m.card_id]})),practice,draw,sync,timer,stage:(r,s)=>Concert55.watch(r,s,master),blocked:r=>r.battle_beta&&!cpuLocal&&(r.v55?.error||processing(r.v55)||r.v55?.fire_waiting===true||r.v55?.optional?.blocking||r.v55?.registered&&question(r.v55))}
 })();
 
 // R142: read-only reference for the R135 9-member / V55 CPU practice rules.
@@ -2358,7 +2373,7 @@ function r142GuideMarkup(){
  return '<h3 class="r142Heading">BATTLE DRAFT β · 55種 新役ルール</h3>'+
  '<details class="howto r142Fold"><summary>遊び方・ルール一覧</summary><div class="r142Body">'+
  '<h4>基本ルール</h4><ul><li>2〜9人（自分＋CPU1〜8人）、現役メンバー限定。初期30pt・手札4枚。</li><li>第1巡でセンターを指名。各巡、参加者は同時にメンバーを指名します。</li><li>単独指名なら獲得。競合した場合はじゃんけんで決め、獲得できなかった人は同じ巡で再指名します。</li><li>指名時間は120秒。途中の任意指名終了はなく、最終編成は9人。追加オーディションでも10人以上にはなりません。</li><li>編成の入れ替え・離脱や新体制お披露目が発生した場合も、9人編成がゴールです。</li></ul>'+
- '<h4>カードと指名</h4><ul><li>指名前にSETするカード、条件を満たした時に任意発動するカード、終了時に自動発動するカードがあります。</li><li>手札のカードは使用可能な巡・必要pt・対象条件を満たす必要があります。チケット値上げ中は対象カードの消費ptが2倍。必要pt不足なら不発です。</li><li>妨害されたカードは失効することがあります。使用済み・失効・延期は異なる状態です。</li><li>出演順変更で取り消されたメンバーは同じ巡の再指名・追加指名で選べません。次の巡から再び選べます。ペンライト規制・出演キャンセル・対バンNG・ループ禁止も対象の指名制限がかかります。</li><li>専用じゃんけんではカードごとの勝敗効果が適用されます。通常の指名競合とは別の処理です。</li></ul>'+
+ '<h4>カードと指名</h4><ul><li>指名前にSETするカード、条件を満たした時に任意発動するカード、再指名成功時や終了時に自動発動するカードがあります。</li><li>手札のカードは使用可能な巡・必要pt・対象条件を満たす必要があります。チケット値上げ中は対象カードの消費ptが2倍。必要pt不足なら不発です。</li><li>妨害されたカードは失効することがあります。使用済み・失効・延期は異なる状態です。</li><li>出演順変更で取り消されたメンバーは同じ巡の再指名・追加指名で選べません。次の巡から再び選べます。ペンライト規制・出演キャンセル・対バンNG・ループ禁止も対象の指名制限がかかります。</li><li>専用じゃんけんではカードごとの勝敗効果が適用されます。通常の指名競合とは別の処理です。</li></ul>'+
  '<h4>得点・勝敗</h4><p>初期pt、編成役、推しメンボーナス、通常のじゃんけん、カード効果による加点・消費を合算して順位を決定します。役は別系統を組み合わせて得点を伸ばせます。同系統の重複や上位役への置換は役一覧を参照してください。</p>'+
  '<p>指名画面の役アシストでは、現在成立中の役や成立候補・指名成功時の予測増減を確認できます。予測はカード効果などを含まない編成上の目安です。</p></div></details>'+
  '<details class="howto r142Fold"><summary>役一覧 · 29種類</summary><div class="r142Body">'+
