@@ -594,6 +594,9 @@ body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3p
 .r142Count{font-variant-numeric:tabular-nums}
 @media(min-width:600px){.r142Filters{grid-template-columns:2fr 1fr}}
 </style>
+<style id="r145RemainingStyle">
+#players .player-score .player-card-remaining{display:block;margin-top:3px;font-size:10px;font-weight:650;line-height:1.2;color:inherit;opacity:.9;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+</style>
 </head>
 <body><div id="fixedTimer" class="hidden" role="timer" aria-label="残り時間"><div id="fixedTimerNotice" class="hidden" style="font-size:19px;font-weight:800;text-align:center;color:#ffe45c"></div><div id="fixedTimerLine"><span id="fixedTimerLabel"></span><span id="fixedTimerValue"></span></div><div id="fixedTimerTrack"><div id="fixedTimerFill"></div></div><button id="fixedTimerJump" class="hidden" type="button">じゃんけん画面へ移動 ↓</button></div><main>
 <header class="stage">
@@ -1022,6 +1025,23 @@ function renderStartGame(r){
  hint.hidden=!message;
  if(hint.textContent!==message)hint.textContent=message;
 }
+// R145: 未使用・発動中・延期中の残カード数。使用済み・消失は除外。
+function r145RemainingMarkup(r,p){
+ if(!r.battle_beta||r.status==='waiting')return '';
+ let count;
+ const remaining=cards=>cards.filter(x=>['unused','active','delayed'].includes(x.state??x.status)).length;
+ if(cpuLocal?.betaState){
+  const cards=cpuLocal.betaState[p.id]?.cards;
+  if(Array.isArray(cards))count=remaining(cards);
+ }else{
+  const v=r.v55;
+  if(!v?.stale){
+   count=v?.remaining_card_counts?.[p.id];
+   if(!Number.isInteger(count)&&p.id===session?.player_id&&Array.isArray(v?.hand?.cards)&&v.hand.cards.length)count=remaining(v.hand.cards);
+  }
+ }
+ return '<small class="player-card-remaining">残り '+(Number.isInteger(count)&&count>=0?count+'枚':'—')+'</small>';
+}
 function renderRoom(){
  const r=roomState;
  const guideKey=JSON.stringify([r.code,session?.player_id,r.status]);
@@ -1040,7 +1060,7 @@ show('home',false);show('room');
  if(session?.v55Practice){show('shareRoomRecruit',false);if(!$('botStatus').textContent)$('botStatus').textContent='CPU対戦 · 55種類'}
  betaRender(r);renderStandardPointLog(r);$('roomMode').textContent=r.battle_beta?(session?.v55Practice?'BATTLE DRAFT β · CPU 55種':'BATTLE DRAFT β'):'ドラフト対象：'+(draftModeLabels[r.draft_mode]||draftModeLabels[r.include_graduates?'history':'current']);
  updateGroupFilter();
- setMarkup('players',(r.players||[]).map(p=>{const showPoints=r.draft_mode==='battle'||r.league_mode==='shuffle'||r.draft_mode==='shuffle'||r.draft_mode==='random_rounds';const score=showPoints?(r.draft_mode==='battle'?battleScore(r,p):shuffleScore(r,p)):null;return `<div class="player${showPoints?' player-oshi-compact':''}"><strong${showPoints?' class="player-score-head oshi-head"':''}><span class="player-name">${esc(p.nickname)}</span>${r.draft_mode==='battle'?oshiMarkup(p):''}${showPoints?`<span class="player-score">${r.v55?.error&&!Number.isFinite(r.v55?.points?.[p.id])?'再取得中':score?score.total+'pt':'集計中…'}</span>`:''}</strong><span class="pill">${p.forced_retired?'強制リタイア':p.is_done?(p.team.length>=maxTeam(r)?'<span class="player-done-line">'+p.team.length+'/'+teamDisplayLimit(r,p.team.length,true)+'</span><span class="player-done-line">指名終了</span>':'✓ 指名ストップ · '+p.team.length+'/'+teamDisplayLimit(r,p.team.length,true)+'人'):p.missed_rounds===1?'未指名警告 · '+p.team.length+'/'+teamDisplayLimit(r,p.team.length,true)+'人':p.team.length+'/'+teamDisplayLimit(r,p.team.length,true)+'人'}</span></div>`;}).join(''));
+ setMarkup('players',(r.players||[]).map(p=>{const showPoints=r.draft_mode==='battle'||r.league_mode==='shuffle'||r.draft_mode==='shuffle'||r.draft_mode==='random_rounds';const score=showPoints?(r.draft_mode==='battle'?battleScore(r,p):shuffleScore(r,p)):null;return `<div class="player${showPoints?' player-oshi-compact':''}"><strong${showPoints?' class="player-score-head oshi-head"':''}><span class="player-name">${esc(p.nickname)}</span>${r.draft_mode==='battle'?oshiMarkup(p):''}${showPoints?`<span class="player-score">${r.v55?.error&&!Number.isFinite(r.v55?.points?.[p.id])?'再取得中':score?score.total+'pt':'集計中…'}${r145RemainingMarkup(r,p)}</span>`:''}</strong><span class="pill">${p.forced_retired?'強制リタイア':p.is_done?(p.team.length>=maxTeam(r)?'<span class="player-done-line">'+p.team.length+'/'+teamDisplayLimit(r,p.team.length,true)+'</span><span class="player-done-line">指名終了</span>':'✓ 指名ストップ · '+p.team.length+'/'+teamDisplayLimit(r,p.team.length,true)+'人'):p.missed_rounds===1?'未指名警告 · '+p.team.length+'/'+teamDisplayLimit(r,p.team.length,true)+'人':p.team.length+'/'+teamDisplayLimit(r,p.team.length,true)+'人'}</span></div>`;}).join(''));
  const isHost=session.player_id===r.host_player_id;
  show('hostControls',isHost&&r.status==='waiting');
  const battleNeedsPlayers=battleStartBlocked(r);
