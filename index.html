@@ -622,6 +622,7 @@ body:has(#home:not(.hidden)) .stage{padding:0 0 12px;filter:drop-shadow(0 2px 3p
 }
 </style>
 <style id="ticketWaitFinal">
+html:has(#room.waitingPass:not(.hidden)){overflow-anchor:none;scroll-behavior:auto!important}
 #ticketWait{display:none}
 body:has(#room.waitingPass:not(.hidden)){background:#fbc7eb!important;color:#282326}
 body:has(#room.waitingPass:not(.hidden))::before{background:radial-gradient(ellipse at 13% 22%,#fff9 0,transparent 26%),radial-gradient(ellipse at 85% 8%,#fff9 0,transparent 23%),linear-gradient(155deg,#efb3e6,#ffe7f9 47%,#f6bfe8)!important;max-width:none}
@@ -1172,6 +1173,9 @@ function r147PlayerCard(r,p,score){
 function renderRoom(){
  const r=roomState;
  const guideKey=JSON.stringify([r.code,session?.player_id,r.status]);
+ // 待機画面へ初めて遷移した時だけ先頭へ戻す。定期取得で位置を戻さない。
+ const enteringWaiting=r.status==='waiting'&&($('room').classList.contains('hidden')||guideRoomKey!==guideKey);
+ if(enteringWaiting&&$('home').contains(document.activeElement))document.activeElement.blur();
  if(guideRoomKey!==guideKey){
    guideRoomKey=guideKey;
    if(r.status==='waiting') $('allTeams').open=true;
@@ -1205,6 +1209,17 @@ show('home',false);show('room');
  if(r.status==='playing'){prefetchIdols();renderGame();}
  if(r.status==='finished'){if(shuffleRoom||r.draft_mode==='battle')prefetchIdols();renderResults();}
  renderShufflePoints(r);
+ if(enteringWaiting)resetWaitingTicketScroll(guideKey);
+}
+function resetWaitingTicketScroll(key){
+ const reset=()=>{
+   if(guideRoomKey!==key||roomState?.status!=='waiting'||$('room').classList.contains('hidden'))return;
+   if(document.scrollingElement)document.scrollingElement.scrollTop=0;
+   window.scrollTo(0,0);
+ };
+ // レイアウトが変わる前のスクロール位置をSafariに引き継がせない。
+ reset();
+ requestAnimationFrame(()=>{reset();requestAnimationFrame(reset);});
 }
 function openRecruitPost(text){window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');}
 $('shareRoomRecruit').onclick=()=>{if(roomState?.status!=='waiting')return;const code=$('roomCodeDisplay').textContent.trim();if(!code)return;openRecruitPost(`HEROINES IDOL DRAFT\n\nドラフト対戦の参加者募集中！\n\n📋 ドラフト対象：${draftModeLabels[roomState.draft_mode]||draftModeLabels[roomState.include_graduates?"history":"current"]}\n🎮 ルームコード：${code}\n\n一緒にオリジナルのアイドルグループを作ろう！\n\nhttps://heroines-draft.vercel.app/\n\n#ヒロインズドラフトファンメイド`);};
