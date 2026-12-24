@@ -969,7 +969,9 @@ $('joinRoom').onclick=async()=>{
  if(!$('roomCode').value.trim())throw Error('ルームコードを入力してね。');
  clearTimeout(poller);paused=true;refreshSeq++;session=null;roomState=null;guideRoomKey=null;connectionRestored();updateResume();updateTimers();
  const data=await rpc('join_draft_room',{p_code:$('roomCode').value.trim().toUpperCase(),p_nickname:draftNick($('joinNickname'))});
- setSession(data);const joined=await rpc('get_battle_random_room',{p_code:data.code,p_token:data.token});if(joined.draft_mode==='battle'){let id=await askOshi(joined.battle_beta);await saveOshi(data,id);}await refreshRoom();schedulePoll();
+ setSession(data);const joined=await rpc('get_battle_random_room',{p_code:data.code,p_token:data.token});
+ if(joined.battle_beta&&['waiting','playing'].includes(joined.status))Concert55.arm(data);
+ if(joined.draft_mode==='battle'){let id=await askOshi(joined.battle_beta);await saveOshi(data,id);}await refreshRoom();schedulePoll();
  }catch(e){fail(e)}finally{roomBusy=false;roomButtons(false);schedulePoll()}
 };
 async function refreshRoom(){
@@ -1910,8 +1912,12 @@ const Concert55=(()=>{
  let owner=null,state,queue=[],timer,active=false;
  const guarded=fn=>(...args)=>{try{return fn(...args)}catch(e){console.warn('演出をスキップ',e);clear()}};
  function clear(){clearTimeout(timer);queue=[];active=false;root.hidden=true;panel.replaceChildren()}
- function enabled(s){return !!s&&armed.has(s)&&s===session&&admin&&!paused&&!cpuLocal}
- function reset(s){clear();owner=s;state={seen:new Set(),team:new Set(),roles:new Set(),hand:new Map(),sets:new Set(),events:[],round:0};$('betaHandView').classList.remove('fxActive')}
+ // R150: effects are participant-local; administrator access is not needed to view them.
+ function enabled(s){return !!s&&armed.has(s)&&s===session&&allowed()&&!paused&&!cpuLocal}
+ function visible(){return !document.hidden&&!document.querySelector('dialog[open]')}
+ function shown(s,key){try{return sessionStorage.getItem('r150-fx:'+s.code+':'+s.player_id+':'+key)==='1'}catch{return false}}
+ function remember(s,key){try{sessionStorage.setItem('r150-fx:'+s.code+':'+s.player_id+':'+key,'1')}catch{}}
+ function reset(s){clear();owner=s;state={seen:new Set(),team:new Set(),roles:new Set(),hand:new Map(),sets:new Set(),events:[],round:0,startPending:true};$('betaHandView').classList.remove('fxActive')}
  const arm=s=>{armed.add(s);reset(s)};
  const once=k=>{if(state.seen.has(k))return false;state.seen.add(k);return true};
  const confetti=()=>Array.from({length:24},(_,i)=>'<i style="--x:'+((i*37)%110)+'%;--d:-'+(i*71)+'ms"></i>').join('');
@@ -1946,6 +1952,8 @@ const Concert55=(()=>{
   add(trap?'warn':'card',label(trap?'⚠  WARNING':'CARD ACTIVATION')+big(m.name)+bar(trap?'妨害カード':'カード発動'),900,trap?'#ff1325':null)
  }
  function watch(r,s,master){
+  // Reopening a waiting lobby also prepares the same effects for its participant.
+  if(s===session&&!armed.has(s)&&r.status==='waiting'&&r135Enabled(r)&&allowed()&&!paused&&!cpuLocal)arm(s);
   if(!enabled(s)||!r.battle_beta){if(owner&&(owner!==session||!r.battle_beta))reset(null);return}
   if(owner!==s)reset(s);
   const v=r.v55||{},me=r.players.find(p=>p.id===s.player_id);
@@ -1955,8 +1963,11 @@ const Concert55=(()=>{
   if(document.querySelector('dialog[open]')&&active)clear();
   const team=new Set(me.team.map(x=>x.id)),score=battleScore(r,me);
   const roles=score?.rows.filter(x=>x[3]>=x[4]&&x[2]>0&&!/^(βポイント調整|初期pt|カードpt|組閣引継pt|じゃんけん)/.test(x[0]));
-  const started=!state.round&&!end&&first;
-  if(started&&!document.hidden)opening();
+  if(end||!first)state.startPending=false;
+  const startKey='opening/'+(v.cycle??1);
+  if(shown(s,startKey))state.startPending=false;
+  const started=state.startPending&&!end&&first&&v.registered&&visible();
+  if(started){opening();state.startPending=false;remember(s,startKey)}
   state.round=round;
   if(r135Enabled(r)&&Array.isArray(v.card_outcomes)){
    if(!state.r137Start)state.r137Start=Number(r.round_no)||1;
@@ -1994,15 +2005,17 @@ const Concert55=(()=>{
   if(v.registered){
    const hand=v.hand?.cards||[],sets=new Set((v.sets||[]).map(x=>x.slot));
    const el=$('betaHandView');el.classList.add('fxActive');
-   if(!end&&hand.length===4&&once('deal/'+v.cycle)){
+   const dealKey='deal/'+(v.cycle??1);
+   if(!end&&hand.length===4&&visible()&&!shown(s,dealKey)&&once(dealKey)){
     const own=state;
-    const run=()=>{if(own===state&&enabled(s)&&!document.hidden&&roomState?.status==='playing')deal()};
-    if(!document.hidden){
+    const run=()=>{if(own===state&&enabled(s)&&visible()&&roomState?.status==='playing')deal()};
+    {
      const fronts=hand.map((h,i)=>{
       const m=master[h.card_id];
       return '<b class="flip55" style="--d:'+i*145+'ms"><small>'+(['','POINT','SKILL','TRAP','RESET'][m?.category]||'CARD')+'</small>'+esc(m?.name||'カード')+'</b>'
      }).join('');
-     add('deal',label('MY CARDS')+'<div class="fxHand">'+fronts+'</div>',1600)
+     add('deal',label('MY CARDS')+'<div class="fxHand">'+fronts+'</div>',1600);
+     remember(s,dealKey);
     }
     if(!started)run()
    }
